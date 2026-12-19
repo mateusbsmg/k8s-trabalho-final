@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório – Trabalho Final em Dupla: Boas Práticas de Kubernetes (Dia 0, 1 e 2)</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1d2433;--mut:#5b6577;--line:#e2e6ee;--acc:#2b5fd9;--ok:#1a7f4b;--warn:#b26a00;--code:#0f1623;--d0:#7a3fd1;--d1:#2b5fd9;--d2:#c2410c}
+  @media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171d29;--ink:#e6eaf2;--mut:#98a2b5;--line:#283043;--acc:#7aa2ff;--ok:#4fcf8f;--warn:#f0b04a;--code:#0a0e15;--d0:#b794f6;--d1:#7aa2ff;--d2:#fb923c}}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif;padding-left:260px}
+  #toc{position:fixed;top:0;left:0;bottom:0;width:260px;overflow:auto;padding:20px 12px;background:var(--card);border-right:1px solid var(--line);font-size:14px}
+  #toc .ttl{font-weight:700;margin:0 8px 10px;font-size:15px}
+  #toc a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;line-height:1.35}
+  #toc a:hover{background:var(--bg)}
+  #toc a.on{background:var(--acc);color:#fff}
+  header{padding:32px 24px 8px;max-width:960px;margin:auto}
+  h1{margin:0 0 6px;font-size:28px}
+  .sub{color:var(--mut)}
+  main{max-width:960px;margin:auto;padding:12px 24px 60px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:20px 0;scroll-margin-top:16px}
+  h2{margin:0 0 6px;font-size:21px}
+  h3{margin:22px 0 6px;font-size:17px}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--acc);color:#fff;margin-right:8px;vertical-align:middle}
+  pre{background:var(--code);color:#e6edf7;padding:14px 16px;border-radius:8px;overflow:auto;font-size:13.5px;line-height:1.5}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+  p code,li code,td code{background:var(--bg);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--bg)}
+  .box{border-left:4px solid var(--acc);background:var(--bg);padding:10px 14px;border-radius:6px;margin:14px 0}
+  .box.warn{border-color:var(--warn)} .box.ok{border-color:var(--ok)}
+  .box b:first-child{display:block;margin-bottom:2px}
+  .check{border:1px solid var(--ok);border-radius:10px;padding:12px 16px;margin:22px 0 4px;background:var(--bg)}
+  .check .ct{font-weight:700;color:var(--ok);margin-bottom:8px}
+  label.chk{display:flex;gap:10px;align-items:flex-start;margin:6px 0;cursor:pointer}
+  label.chk input{margin-top:6px;accent-color:var(--ok)}
+  label.chk input:checked+span{text-decoration:line-through;color:var(--mut)}
+  .why{color:var(--mut);font-size:15px}
+  .b{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+  .b.am{background:#2f7d5b}.b.on{background:#8a5a14}.b.cl{background:#2b6fb5}
+  .f0{color:var(--d0);font-weight:700}.f1{color:var(--d1);font-weight:700}.f2{color:var(--d2);font-weight:700}
+  ul,ol{padding-left:22px}
+  @media (max-width:900px){#toc{position:static;width:auto;border:0;border-bottom:1px solid var(--line)}body{padding-left:0}}
+</style>
+</head>
+<body>
+<nav id="toc"><div class="ttl">Índice</div></nav>
+
+<header>
+  <h1>Laboratório: Trabalho Final em Dupla – Boas Práticas de Kubernetes</h1>
+  <div class="sub">Unidade II · Dia 0 (design), Dia 1 (instalação), Dia 2 (manutenção) · 30 pontos · vence <b>quinta-feira, 24/12, às 23:59</b> · meta: entregar <b>23/12</b></div>
+</header>
+<main>
+
+<section>
+  <h2>0. O que o trabalho pede (e o que o professor reforçou na aula)</h2>
+  <p>Neste trabalho você <b>não implementa nada</b>. Você escreve uma <b>proposta de boas práticas</b> e a explica em vídeo. O enunciado, resumido:</p>
+  <table>
+    <tr><th>Item</th><th>Exigência</th></tr>
+    <tr><td>Grupo</td><td>O enunciado diz <b>4 pessoas</b>, uma entrega por grupo. <b>Nós faremos em dupla</b> (ver aviso abaixo)</td></tr>
+    <tr><td>Fases</td><td><span class="f0">Dia 0</span> (design), <span class="f1">Dia 1</span> (instalação), <span class="f2">Dia 2</span> (manutenção)</td></tr>
+    <tr><td>Aplicabilidade</td><td>Cada recomendação deve indicar se vale para <span class="b on">on-premises</span>, <span class="b cl">cloud</span> ou <span class="b am">ambos</span></td></tr>
+    <tr><td>Temas obrigatórios</td><td>Rede · Armazenamento · Disponibilidade · Gestão de permissões · Facilidade de implantação · Manutenibilidade</td></tr>
+    <tr><td>Entrega 1</td><td>PDF com a proposta e <b>referências bibliográficas verificáveis</b></td></tr>
+    <tr><td>Entrega 2</td><td>Vídeo de <b>15 minutos</b> (YouTube não listado, Drive etc.), com o <b>link na primeira página do PDF</b></td></tr>
+    <tr><td>Avaliação</td><td>organização, profundidade técnica, clareza das recomendações, coerência das decisões, referências verificáveis (no texto e na apresentação)</td></tr>
+  </table>
+
+  <h3>O que o professor disse (anote isto, vale como "critério oculto")</h3>
+  <ul>
+    <li><b>Dia 0:</b> "tudo aquilo que, se você não pensar antes, vai dar problema depois."</li>
+    <li><b>Dia 1:</b> "o que você precisa ter preparado para conseguir fazer o deployment."</li>
+    <li><b>Dia 2:</b> "o que você precisa para que essa estrutura continue funcionando."</li>
+    <li>Kubernetes é pensado para <b>vários produtos</b>, então é preciso <b>padronização</b>: como padronizo, como coloco, como atualizo.</li>
+    <li><b>"A coisa mais importante do Kubernetes é como atualizar."</b> Planejar para atualização afeta todos os níveis.</li>
+    <li>"O objetivo é manter <b>um Kubernetes</b>, e não manter <b>um software no Kubernetes</b>."</li>
+    <li>Pode usar a Atividade 2 (Guess Game) como <b>exemplo</b>, e o desenho de arquitetura é opcional, mas ilustra. Sem um exemplo, o texto "vira uma lista de coisas importantes" e fica difícil de conectar.</li>
+  </ul>
+  <div class="box warn"><b>Consequência prática</b>O jogo é o <i>exemplo</i> que ilustra cada recomendação. O assunto do trabalho é o <i>cluster</i>. E o <b>Dia 2, com foco em atualização</b>, deve ser a parte mais forte do documento e do vídeo.</div>
+</section>
+
+<section>
+  <h2>Cronograma e divisão da dupla</h2>
+  <p class="why">Este trabalho vence no mesmo dia da Atividade 2. As duas precisam andar em paralelo.</p>
+  <table>
+    <tr><th>Dia</th><th>Atividade 2 (individual)</th><th>Trabalho final (dupla)</th></tr>
+    <tr><td><b>Sáb 19/12</b></td><td>—</td><td>Passo 1: confirmar com o professor, dividir temas entre A e B, definir cenário</td></tr>
+    <tr><td><b>Dom 20/12</b></td><td>Passos 1 a 3</td><td>Passo 2 e 3: cada pessoa pesquisa seu tema e <b>abre</b> as referências</td></tr>
+    <tr><td><b>Seg 21/12</b></td><td>Passos 4 a 7</td><td>Passos 4 a 6: cada uma escreve o rascunho dos seus 3 temas; B começa pelo plano de atualização (Passo 5)</td></tr>
+    <tr><td><b>Ter 22/12</b></td><td><b>Entrega da Atividade 2</b></td><td>Passo 7 e 8: juntar, revisar coerência, gerar PDF</td></tr>
+    <tr><td><b>Qua 23/12</b></td><td>folga</td><td>Passos 9 e 10: gravar o vídeo, subir, colocar o link no PDF e <b>entregar</b></td></tr>
+    <tr><td>Qui 24/12</td><td>—</td><td>Só se algo der errado (prazo 23:59)</td></tr>
+  </table>
+  <h3>Divisão dos temas entre a dupla (Pessoa A e Pessoa B)</h3>
+  <p class="why">Critério da divisão: cada pessoa fica com um <b>bloco que se conecta</b>, para o texto dela ter lógica interna. A pessoa A cuida de <b>proteção e dados</b>; a B cuida de <b>operação e atualização</b>. O volume de trabalho é parecido, e a B tem o item mais pesado (o plano de atualização), por isso a A assume as tarefas de montagem do documento.</p>
+  <table>
+    <tr><th>Pessoa</th><th>Temas (nas 3 fases)</th><th>Também é responsável por</th><th>Por que esse bloco combina</th></tr>
+    <tr><td><b>A</b></td><td>4.1 <b>Rede</b><br>4.2 <b>Armazenamento</b><br>4.4 <b>Gestão de permissões</b></td><td>introdução e premissas (Passo 1), desenho da arquitetura (Passo 2), matriz resumo e estrutura do PDF (Passo 7), consolidação das referências (Passo 6), geração do PDF e envio</td><td>Rede, permissões e dados formam o bloco de <b>proteção</b>: NetworkPolicy, RBAC, segredos, criptografia, backup e restore. Os temas se cruzam (ex.: NetworkPolicy e RBAC)</td></tr>
+    <tr><td><b>B</b></td><td>4.3 <b>Disponibilidade</b><br>4.5 <b>Facilidade de implantação</b><br>4.6 <b>Manutenibilidade</b></td><td><b>plano de atualização do Dia 2 (Passo 5)</b>, que é o centro do trabalho segundo o professor; gravação e upload do vídeo</td><td>Disponibilidade, implantação e manutenção formam o bloco de <b>operação</b>: réplicas, PDB e drain, GitOps, rollback e upgrades. É o bloco que o professor mais valoriza</td></tr>
+  </table>
+  <p>Como o trabalho é cruzado (3 fases × 6 temas), cada pessoa escreve <b>seus 3 temas nas três fases</b> e depois cada uma <b>lê e revisa o que a outra escreveu</b>. A <b>ponte entre os dois blocos</b> é a manutenção: um upgrade de nó (B) depende de PDB e de capacidade (B), mas também de backup e restore (A) e de NetworkPolicy que não bloqueie o drain (A). Combinem esses pontos de contato antes de escrever, para o texto não se contradizer.</p>
+  <div class="box warn"><b>Confirme com o professor: dupla em vez de grupo de 4</b>O enunciado exige grupos de quatro pessoas. Antes de seguir, mande uma mensagem curta ao professor (como você fez com a dúvida anterior) perguntando se pode entregar em dupla, e guarde a resposta. Sem essa confirmação, existe o risco de a nota ser prejudicada por não seguir o formato. Se ele aceitar, o critério de avaliação continua o mesmo, só que o texto e o vídeo precisam cobrir os mesmos 6 temas × 3 fases com duas pessoas.</div>
+  <label class="chk"><input type="checkbox"><span>Professor confirmou que a dupla é aceita (guardei a resposta)</span></label>
+  <label class="chk"><input type="checkbox"><span>Divisão de temas entre A e B combinada</span></label>
+  <label class="chk"><input type="checkbox"><span>Pasta compartilhada (Drive) ou repositório criado para o documento</span></label>
+  <label class="chk"><input type="checkbox"><span>Data e horário da gravação do vídeo marcados</span></label>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 1</span>Definir o cenário e as premissas</h2>
+  <p class="why"><b>Por quê:</b> boas práticas "no vácuo" viram uma lista. As decisões precisam ter um contexto para serem coerentes entre si (um dos critérios de avaliação).</p>
+  <p>Escrevam em meia página, no início do PDF:</p>
+  <table>
+    <tr><th>Premissa</th><th>Sugestão (ajustem)</th></tr>
+    <tr><td>Quem usa o cluster</td><td>uma organização com <b>vários produtos</b> e várias equipes (o jogo é um deles)</td></tr>
+    <tr><td>Tipo de ambiente</td><td>vamos tratar <b>on-premises e cloud</b>, e marcar cada recomendação</td></tr>
+    <tr><td>Ambientes</td><td>desenvolvimento, homologação e produção, separados</td></tr>
+    <tr><td>Criticidade</td><td>produção com meta de disponibilidade (ex.: SLO de 99,9%), a justificar</td></tr>
+    <tr><td>Caso ilustrativo</td><td>Guess Game: frontend React/NGINX, backend Flask, Postgres (Atividade 2)</td></tr>
+  </table>
+  <div class="box"><b>Entenda</b>"On-premises" significa que vocês operam tudo: hardware, rede, armazenamento, control plane. Em "cloud" a maior parte disso vira serviço gerenciado (EKS, GKE, AKS), mas aparecem outros problemas: custo, limites de IP, dependência do provedor. A diferença entre os dois é justamente o que o enunciado quer que vocês marquem.</div>
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Alguém de fora da dupla consegue ler a seção de premissas e dizer, em uma frase, para que cenário a proposta vale?</li>
+      <li>Toda recomendação posterior é compatível com essas premissas? (por exemplo, não recomendar autoscaling de nós em on-prem sem explicar a limitação)</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 2</span>A arquitetura de referência (o desenho)</h2>
+  <p>O desenho é opcional, mas o professor disse que ajuda. Aqui ele mostra o <b>cluster</b> como plataforma que hospeda vários produtos, com o Guess Game como um deles, e marca em que fase cada camada aparece.</p>
+
+  <svg viewBox="0 0 940 600" role="img" aria-label="Arquitetura de referência do cluster" style="width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px">
+    <defs>
+      <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7a99"/></marker>
+      <style>
+        .bx{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+        .t{fill:var(--ink);font:600 13px system-ui,sans-serif}
+        .s{fill:var(--mut);font:12px system-ui,sans-serif}
+        .ln{stroke:#6b7a99;stroke-width:1.8;fill:none;marker-end:url(#ar)}
+        .ld{stroke:#6b7a99;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#ar)}
+        .d0{fill:var(--d0);font:700 11px system-ui,sans-serif}.d1{fill:var(--d1);font:700 11px system-ui,sans-serif}.d2{fill:var(--d2);font:700 11px system-ui,sans-serif}
+      </style>
+    </defs>
+    <rect x="10" y="10" width="920" height="580" rx="12" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="24" y="32" class="s">Plataforma Kubernetes (on-prem ou cloud)</text>
+
+    <!-- usuarios -->
+    <rect x="30" y="50" width="120" height="50" rx="8" class="bx"/><text x="90" y="72" text-anchor="middle" class="t">Usuários</text><text x="90" y="88" text-anchor="middle" class="s">internet / rede interna</text>
+    <path d="M150,75 L200,75" class="ln"/>
+    <rect x="200" y="50" width="200" height="50" rx="8" class="bx"/><text x="300" y="72" text-anchor="middle" class="t">Entrada: LB + Ingress/Gateway</text><text x="300" y="88" text-anchor="middle" class="s">TLS (cert-manager) · DNS</text>
+    <text x="206" y="46" class="d1">DIA 1 · REDE</text>
+
+    <!-- control plane -->
+    <rect x="30" y="130" width="250" height="140" rx="8" class="bx"/>
+    <text x="155" y="152" text-anchor="middle" class="t">Control plane (HA)</text>
+    <text x="155" y="172" text-anchor="middle" class="s">3 nós · etcd (quórum ímpar)</text>
+    <text x="155" y="188" text-anchor="middle" class="s">on-prem: você opera</text>
+    <text x="155" y="204" text-anchor="middle" class="s">cloud: gerenciado pelo provedor</text>
+    <text x="155" y="224" text-anchor="middle" class="s">RBAC · audit log · criptografia de Secrets</text>
+    <text x="155" y="256" text-anchor="middle" class="d0">DIA 0 · DESIGN DE HA E ACESSO</text>
+
+    <!-- workers -->
+    <rect x="310" y="130" width="600" height="140" rx="8" class="bx"/>
+    <text x="610" y="152" text-anchor="middle" class="t">Nós de trabalho (workers) em mais de uma zona/rack</text>
+    <rect x="330" y="168" width="170" height="62" rx="6" fill="none" stroke="var(--line)"/><text x="415" y="192" text-anchor="middle" class="s">Zona A · nós</text><text x="415" y="210" text-anchor="middle" class="s">CNI · CSI · kubelet</text>
+    <rect x="520" y="168" width="170" height="62" rx="6" fill="none" stroke="var(--line)"/><text x="605" y="192" text-anchor="middle" class="s">Zona B · nós</text><text x="605" y="210" text-anchor="middle" class="s">CNI · CSI · kubelet</text>
+    <rect x="710" y="168" width="180" height="62" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/><text x="800" y="192" text-anchor="middle" class="s">Zona C · nós (crescimento)</text><text x="800" y="210" text-anchor="middle" class="s">autoscaler (cloud) / reserva (on-prem)</text>
+    <text x="610" y="256" text-anchor="middle" class="d0">DIA 0 · TOPOLOGIA E CAPACIDADE</text>
+    <path d="M300,100 L300,130" class="ln"/>
+    <path d="M280,200 L310,200" class="ld"/>
+
+    <!-- namespaces -->
+    <rect x="30" y="300" width="880" height="170" rx="8" fill="none" stroke="var(--acc)" stroke-width="1.5"/>
+    <text x="44" y="320" class="d1">DIA 1 · MULTI-PRODUTO COM NAMESPACES, QUOTAS, NETWORKPOLICY E RBAC POR EQUIPE</text>
+    <rect x="50" y="335" width="250" height="120" rx="8" class="bx"/>
+    <text x="175" y="356" text-anchor="middle" class="t">ns: guess-game (exemplo)</text>
+    <text x="175" y="376" text-anchor="middle" class="s">frontend (NodePort/Ingress)</text>
+    <text x="175" y="392" text-anchor="middle" class="s">backend + HPA</text>
+    <text x="175" y="408" text-anchor="middle" class="s">Postgres + PVC</text>
+    <text x="175" y="440" text-anchor="middle" class="s">quota · limitrange · netpol</text>
+    <rect x="320" y="335" width="250" height="120" rx="8" class="bx"/><text x="445" y="356" text-anchor="middle" class="t">ns: produto-B</text><text x="445" y="380" text-anchor="middle" class="s">outra equipe, outras regras</text><text x="445" y="440" text-anchor="middle" class="s">quota · limitrange · netpol</text>
+    <rect x="590" y="335" width="250" height="120" rx="8" class="bx"/><text x="715" y="356" text-anchor="middle" class="t">ns: produto-C</text><text x="715" y="380" text-anchor="middle" class="s">...</text><text x="715" y="440" text-anchor="middle" class="s">quota · limitrange · netpol</text>
+    <path d="M300,230 L300,300" class="ln"/>
+
+    <!-- plataforma -->
+    <rect x="30" y="490" width="430" height="84" rx="8" class="bx"/>
+    <text x="245" y="512" text-anchor="middle" class="t">Plataforma compartilhada</text>
+    <text x="245" y="532" text-anchor="middle" class="s">GitOps (Argo CD / Flux) · registry · CI</text>
+    <text x="245" y="548" text-anchor="middle" class="s">Observabilidade: Prometheus · Grafana · logs</text>
+    <text x="245" y="564" text-anchor="middle" class="s">Backup: Velero + backup do etcd</text>
+    <rect x="480" y="490" width="430" height="84" rx="8" class="bx"/>
+    <text x="695" y="512" text-anchor="middle" class="t">Ciclo de atualização (Dia 2)</text>
+    <text x="695" y="532" text-anchor="middle" class="s">Teste em dev → homologação → produção</text>
+    <text x="695" y="548" text-anchor="middle" class="s">cluster (1 versão menor por vez) · addons · aplicações · dados</text>
+    <text x="695" y="564" text-anchor="middle" class="d2">DIA 2 · O CENTRO DO TRABALHO</text>
+    <path d="M245,490 L245,470" class="ld"/>
+    <path d="M695,490 L695,470" class="ld"/>
+  </svg>
+
+  <h3>Como ler o desenho</h3>
+  <ol>
+    <li><b>Entrada:</b> o tráfego passa por um balanceador e um Ingress/Gateway com TLS. É a única porta de entrada.</li>
+    <li><b>Control plane em HA:</b> três nós e etcd com quórum. Em cloud, o provedor opera isso.</li>
+    <li><b>Workers em várias zonas:</b> a falha de uma zona ou rack não derruba o serviço.</li>
+    <li><b>Namespaces por produto:</b> cada produto tem quota, regras de rede e permissões próprias. O Guess Game é um deles, usado como exemplo.</li>
+    <li><b>Plataforma compartilhada:</b> GitOps, observabilidade e backup servem a todos os produtos. É isso que o professor chama de padronização.</li>
+    <li><b>Ciclo de atualização:</b> a base do Dia 2, detalhada no Passo 5.</li>
+  </ol>
+  <div class="box"><b>Dica para o vídeo</b>Mostre esse desenho no começo e volte a ele em cada fase: "agora estamos falando desta camada". Isso conecta as recomendações, como o professor pediu.</div>
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Cada camada do desenho aparece depois em pelo menos uma recomendação do documento (e vice-versa)?</li>
+      <li>O desenho deixa claro o que muda entre on-prem (você opera o control plane) e cloud (o provedor opera)?</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 3</span>Método para escrever cada recomendação</h2>
+  <p class="why">A avaliação cobra "clareza", "coerência" e "profundidade". Isto é o que impede o texto de virar uma lista solta: <b>toda recomendação segue o mesmo molde.</b></p>
+  <table>
+    <tr><th>Campo</th><th>Pergunta que responde</th><th>Exemplo</th></tr>
+    <tr><td>Recomendação</td><td>O que fazer?</td><td>"Aplicar NetworkPolicy <code>default-deny</code> em cada namespace"</td></tr>
+    <tr><td>Fase</td><td>Dia 0, 1 ou 2?</td><td>Dia 1</td></tr>
+    <tr><td>Vale para</td><td>on-prem, cloud ou ambos?</td><td>ambos (exige CNI com suporte a NetworkPolicy)</td></tr>
+    <tr><td>Por quê</td><td>Que problema evita?</td><td>sem isso, qualquer pod fala com qualquer pod, inclusive com o banco de outro produto</td></tr>
+    <tr><td>Trade-off</td><td>O que custa ou limita?</td><td>mais trabalho para liberar cada fluxo; erro de regra derruba tráfego legítimo</td></tr>
+    <tr><td>Exemplo</td><td>Como seria no Guess Game?</td><td>só o backend pode abrir conexão na porta 5432 do Postgres</td></tr>
+    <tr><td>Referência</td><td>Onde está documentado?</td><td>documentação oficial de Network Policies</td></tr>
+  </table>
+  <div class="box warn"><b>Regra de ouro</b>Sem "por quê" e sem "trade-off" é lista de checklist, e não proposta. Se a dupla não souber explicar o trade-off, provavelmente ainda não entendeu a recomendação. Pesquisem mais.</div>
+  <div class="box"><b>Como entender de verdade</b>Para cada recomendação que vocês não tenham certeza se entenderam, tentem <b>explicar em voz alta em 30 segundos</b> sem olhar. O vídeo de 15 minutos vai exigir exatamente isso.</div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 4</span>Os 6 temas × 3 fases (o miolo do documento)</h2>
+  <p class="why">Abaixo está o esqueleto com recomendações candidatas, já com aplicabilidade e trade-off. <b>É um ponto de partida</b>, e não um texto pronto para colar. A dupla deve validar cada linha contra as referências, ajustar, remover o que não entender e escrever com as suas palavras.</p>
+  <p>Legenda: <span class="b am">ambos</span> <span class="b on">on-prem</span> <span class="b cl">cloud</span></p>
+
+  <h3>4.1 Rede <span class="b" style="background:#7a3fd1">Pessoa A</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Planejar os CIDRs de pods e services sem sobrepor com a rede corporativa, a VPC ou outras redes conectadas</td><td><span class="b am">ambos</span></td><td>Mudar CIDR depois normalmente exige recriar o cluster. Trade-off: reservar faixa grande desperdiça endereços; pequena limita o crescimento</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Escolher um CNI que suporte NetworkPolicy (ex.: Calico, Cilium) e decidir o modo de rede</td><td><span class="b am">ambos</span></td><td>O CNI é difícil de trocar depois. Em cloud, o CNI nativo da VPC dá pods com IP da VPC, mas consome IPs da sub-rede</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Decidir como o tráfego externo entra: Ingress ou Gateway API, e qual balanceador</td><td><span class="b am">ambos</span></td><td>On-prem não tem LoadBalancer pronto: precisa de solução como MetalLB ou kube-vip. Em cloud, o serviço de LB do provedor tem custo por unidade</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Instalar Ingress Controller/Gateway e cert-manager para TLS automático</td><td><span class="b am">ambos</span></td><td>Centraliza a entrada e evita um LB por aplicação. Trade-off: ponto único a manter e atualizar</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Aplicar NetworkPolicy <code>default-deny</code> por namespace e liberar só o necessário</td><td><span class="b am">ambos</span></td><td>Reduz movimento lateral em caso de invasão. Trade-off: exige mapear os fluxos de cada produto</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Expor apenas o frontend; backend e banco ficam como ClusterIP</td><td><span class="b am">ambos</span></td><td>Menor superfície de ataque. <i>Exemplo:</i> no Guess Game só o Service do frontend é NodePort</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Monitorar latência, erros de DNS (CoreDNS) e uso de IPs; renovar certificados automaticamente</td><td><span class="b am">ambos</span></td><td>Falhas de DNS e certificado vencido são causas clássicas de incidente. Trade-off: exige observabilidade já instalada</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Revisar NetworkPolicies a cada novo produto e atualizar o CNI seguindo a compatibilidade de versão</td><td><span class="b am">ambos</span></td><td>O CNI é componente crítico: atualização errada derruba a rede de todo o cluster. Testar antes em ambiente não produtivo</td></tr>
+  </table>
+
+  <h3>4.2 Armazenamento <span class="b" style="background:#7a3fd1">Pessoa A</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Classificar os dados: stateless, stateful recriável e stateful crítico, com RPO e RTO para cada um</td><td><span class="b am">ambos</span></td><td>RPO/RTO definem a estratégia de backup e replicação. Sem isso o design é chute</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Decidir onde rodam os bancos: no cluster (operador) ou serviço gerenciado/externo</td><td><span class="b am">ambos</span></td><td>Banco gerenciado reduz operação, ao custo de dependência. Banco no cluster dá portabilidade, mas exige backup, upgrade e tuning por sua conta</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Escolher a solução de armazenamento: on-prem com CSI (ex.: Ceph/Rook, Longhorn, NFS CSI); cloud com CSI de disco gerenciado</td><td><span class="b on">on-prem</span> <span class="b cl">cloud</span></td><td>Disco local é rápido, mas preso ao nó. Armazenamento distribuído tolera falha de nó, com custo de complexidade e latência</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Criar StorageClasses por perfil (rápido/padrão), usar <code>WaitForFirstConsumer</code> e <code>reclaimPolicy: Retain</code> para dados críticos</td><td><span class="b am">ambos</span></td><td><code>WaitForFirstConsumer</code> cria o volume na zona do pod. <code>Retain</code> evita apagar o disco ao deletar o PVC. Trade-off: exige limpeza manual</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Instalar o driver CSI, VolumeSnapshotClass e a ferramenta de backup (ex.: Velero)</td><td><span class="b am">ambos</span></td><td>Snapshot não é backup se estiver no mesmo domínio de falha. Enviar cópias para fora do cluster</td></tr>
+    <tr><td class="f1">Dia 1</td><td><i>Exemplo:</i> o Postgres do Guess Game usa StatefulSet com PVC</td><td><span class="b am">ambos</span></td><td>No laboratório o k3s usa <code>local-path</code>, que prende o dado ao nó. <b>Serve para estudo, não para produção.</b> Dizer isso mostra visão crítica</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Fazer backup do etcd e dos volumes, e <b>testar o restore</b> periodicamente</td><td><span class="b am">ambos</span></td><td>Backup que nunca foi restaurado não é backup. Trade-off: o teste consome tempo e ambiente, mas é o que valida o RPO/RTO</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Monitorar capacidade e planejar a expansão de volumes</td><td><span class="b am">ambos</span></td><td>Volume cheio derruba o banco. Expansão online depende do driver CSI</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Atualizações de versão <i>major</i> do banco seguem procedimento próprio (dump/restore ou ferramenta de upgrade)</td><td><span class="b am">ambos</span></td><td>Trocar a tag da imagem do Postgres entre versões menores é simples, mas entre majors o formato dos dados muda</td></tr>
+  </table>
+
+  <h3>4.3 Disponibilidade <span class="b" style="background:#c2410c">Pessoa B</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Definir SLOs (ex.: disponibilidade e latência) e derivar o design deles</td><td><span class="b am">ambos</span></td><td>Cada "9" a mais de disponibilidade custa mais caro. O objetivo precisa ser explícito</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Control plane com 3 nós (etcd com quórum ímpar) e workers em pelo menos 2 ou 3 zonas/racks</td><td><span class="b on">on-prem</span> <span class="b cl">cloud</span></td><td>Em cloud, o control plane gerenciado já é HA, mas é preciso distribuir os workers. Trade-off: mais nós, mais custo</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Planejar capacidade com folga para absorver a perda de um nó ou zona durante manutenção</td><td><span class="b am">ambos</span></td><td>Sem folga, drenar um nó para atualizar derruba serviço. É o que liga disponibilidade a manutenção</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Aplicações com mais de uma réplica, readiness/liveness probes e <code>requests/limits</code> definidos</td><td><span class="b am">ambos</span></td><td>Probes tiram pods doentes do tráfego. <code>requests</code> é pré-requisito para o HPA e para o agendador. <i>Exemplo:</i> backend com 2 a 6 réplicas</td></tr>
+    <tr><td class="f1">Dia 1</td><td>PodDisruptionBudget e <code>topologySpreadConstraints</code> (ou anti-affinity)</td><td><span class="b am">ambos</span></td><td>O PDB limita quantos pods saem ao mesmo tempo em manutenção. O spread evita todas as réplicas no mesmo nó. Trade-off: PDB muito restritivo pode travar um <code>drain</code></td></tr>
+    <tr><td class="f1">Dia 1</td><td>HPA para cargas variáveis; autoscaler de nós em cloud, capacidade reservada em on-prem</td><td><span class="b am">ambos</span> (nós: <span class="b cl">cloud</span>)</td><td>HPA escala pods, mas se não há nós, os pods ficam Pending. Em on-prem não há nós "infinitos"</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Testar falhas de forma controlada (derrubar pod, nó, zona) e validar o comportamento</td><td><span class="b am">ambos</span></td><td>Prova que a HA existe de verdade. Fazer primeiro em homologação</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Revisar capacidade e SLOs periodicamente; alertar sobre sintomas (erro, latência) e não só sobre recursos</td><td><span class="b am">ambos</span></td><td>Alertas baseados em causa geram ruído. Alertas baseados no que o usuário sente geram ação</td></tr>
+  </table>
+
+  <h3>4.4 Gestão de permissões <span class="b" style="background:#7a3fd1">Pessoa A</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Definir o modelo de identidade: autenticação via OIDC/SSO corporativo, e não usuários e certificados estáticos</td><td><span class="b am">ambos</span></td><td>Centraliza entrada e saída de pessoas. Em cloud, integra com o IAM do provedor</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Desenhar o modelo de tenancy: um namespace (ou mais) por produto/equipe, com papéis padronizados</td><td><span class="b am">ambos</span></td><td>É a base da padronização. Trade-off: namespaces isolam por política, não por hardware</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Decidir a gestão de segredos: Secret nativo com criptografia em repouso, ou integração com cofre/KMS (Vault, External Secrets, KMS do provedor)</td><td><span class="b am">ambos</span></td><td>Por padrão, Secrets ficam apenas em base64 no etcd, sem criptografia. <i>No laboratório a senha está em YAML, o que é só didático</i></td></tr>
+    <tr><td class="f1">Dia 1</td><td>RBAC com menor privilégio: <code>Role</code> por namespace, evitar <code>cluster-admin</code> e wildcards</td><td><span class="b am">ambos</span></td><td>Limita o estrago de uma credencial vazada. Trade-off: mais papéis para manter</td></tr>
+    <tr><td class="f1">Dia 1</td><td>ServiceAccount dedicada por aplicação; desabilitar o token automático quando não for necessário</td><td><span class="b am">ambos</span></td><td>Evita que um pod comprometido tenha acesso à API do Kubernetes sem precisar</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Aplicar Pod Security Standards (nível <i>baseline</i> ou <i>restricted</i>) e políticas de admissão (Kyverno ou Gatekeeper)</td><td><span class="b am">ambos</span></td><td>Impede contêiner privilegiado. Trade-off: algumas imagens precisam ser ajustadas</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Auditar RBAC periodicamente, habilitar audit logs e revogar acesso de quem saiu da equipe</td><td><span class="b am">ambos</span></td><td>Permissões acumulam com o tempo. Auditoria evita acesso esquecido</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Rotacionar segredos e certificados; escanear imagens por vulnerabilidades no pipeline</td><td><span class="b am">ambos</span></td><td>Segredo que nunca muda é um risco permanente. Certificados do cluster expiram e precisam de rotina</td></tr>
+  </table>
+
+  <h3>4.5 Facilidade de implantação <span class="b" style="background:#c2410c">Pessoa B</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Padronizar o empacotamento (Helm ou Kustomize), convenções de labels e a estrutura do repositório</td><td><span class="b am">ambos</span></td><td>Sem padrão, cada produto vira um caso especial. <i>Exemplo:</i> o Guess Game tem manifestos e, como bônus, um chart Helm em <code>/k8s</code></td></tr>
+    <tr><td class="f0">Dia 0</td><td>Provisionar o cluster como código: on-prem com kubeadm/Kubespray/Cluster API; cloud com Terraform e serviço gerenciado</td><td><span class="b on">on-prem</span> <span class="b cl">cloud</span></td><td>Cluster reproduzível permite recriar em caso de desastre e testar upgrades em cópias</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Git como fonte da verdade e separação de ambientes (dev, homologação, produção)</td><td><span class="b am">ambos</span></td><td>Base para auditoria e rollback</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Adotar GitOps (Argo CD ou Flux) e um registry de imagens; usar tags imutáveis (nunca <code>latest</code>)</td><td><span class="b am">ambos</span></td><td>O estado do cluster passa a ser o do Git. Tag imutável garante saber o que está em execução. Trade-off: curva de aprendizado</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Pipeline de CI que constrói, testa, escaneia e publica imagens; CD faz a promoção entre ambientes</td><td><span class="b am">ambos</span></td><td><i>Exemplo:</i> exigência da Atividade 2, que as imagens estejam no Docker Hub, sem precisar de rebuild</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Promover versões por pull request e reverter por <code>git revert</code></td><td><span class="b am">ambos</span></td><td>Rollback rastreável e revisado. Trade-off: exige disciplina de não alterar o cluster à mão</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Manter catálogo de versões e dono (owner) de cada produto e componente</td><td><span class="b am">ambos</span></td><td>Quando algo quebra, é preciso saber de quem é e em que versão está</td></tr>
+  </table>
+
+  <h3>4.6 Manutenibilidade <span class="b" style="background:#c2410c">Pessoa B</span></h3>
+  <table>
+    <tr><th>Fase</th><th>Recomendação</th><th>Vale</th><th>Por quê / trade-off</th></tr>
+    <tr><td class="f0">Dia 0</td><td>Definir a política de versões: manter-se dentro das versões suportadas do Kubernetes e planejar o calendário de upgrades</td><td><span class="b am">ambos</span></td><td>O projeto só dá suporte às versões mais recentes. Conferir a regra vigente em kubernetes.io/releases. Ficar parado vira dívida técnica e risco de segurança</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Definir janelas de manutenção, responsáveis, plano de rollback e runbooks</td><td><span class="b am">ambos</span></td><td>Manutenção sem dono e sem plano de volta é a que gera incidente</td></tr>
+    <tr><td class="f0">Dia 0</td><td>Escolher a estratégia de nós: on-prem com atualização em rolling (drain/cordon) ou nós imutáveis; cloud com node pools gerenciados</td><td><span class="b on">on-prem</span> <span class="b cl">cloud</span></td><td>Nós imutáveis reduzem divergência de configuração. Trade-off: exigem automação de imagem</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Instalar observabilidade desde o início: métricas (Prometheus/Grafana), logs centralizados, alertas</td><td><span class="b am">ambos</span></td><td>Sem isso, não dá para saber se o upgrade deu certo. Trade-off: consome recursos do cluster</td></tr>
+    <tr><td class="f1">Dia 1</td><td>Definir ResourceQuota e LimitRange por namespace</td><td><span class="b am">ambos</span></td><td>Impede que um produto consuma o cluster inteiro. Essencial em ambiente multi-produto</td></tr>
+    <tr><td class="f2">Dia 2</td><td><b>Seguir o plano de atualização em camadas (Passo 5)</b></td><td><span class="b am">ambos</span></td><td>É o coração do trabalho segundo o professor</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Detectar APIs depreciadas antes do upgrade (ex.: ferramentas como Pluto ou kubent)</td><td><span class="b am">ambos</span></td><td>Manifestos com APIs removidas quebram após o upgrade. Verificar antes</td></tr>
+    <tr><td class="f2">Dia 2</td><td>Revisar custos, limpar recursos órfãos e documentar incidentes (post-mortem sem culpa)</td><td><span class="b am">ambos</span></td><td>Aprendizado contínuo e controle de custo, em especial em cloud</td></tr>
+  </table>
+
+  <div class="box warn"><b>Antes de aceitar qualquer linha acima</b>Eu montei estas recomendações a partir de práticas amplamente conhecidas, mas o trabalho exige referência verificável. Para cada linha, o responsável deve <b>achar o trecho da documentação que a sustenta</b> (Passo 6) e conferir se a afirmação é verdadeira para a versão atual. Se não achar a fonte, remova ou reformule.</div>
+
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Cada tema tem recomendações nas <b>três</b> fases?</li>
+      <li>Toda linha tem "Vale para" preenchido e uma justificativa?</li>
+      <li>Há pelo menos um trade-off real por tema (algo que a recomendação custa)?</li>
+      <li>O Guess Game aparece como exemplo em cada tema, sem dominar o texto?</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 5</span>Dia 2 em profundidade: o plano de atualização</h2>
+  <p class="why">O professor foi direto: "a coisa mais importante do Kubernetes é como atualizar". Esta seção deve ser a mais densa do PDF e a maior do vídeo (cerca de 5 minutos).</p>
+
+  <h3>5.1 O que precisa ser atualizado: quatro camadas</h3>
+  <table>
+    <tr><th>Camada</th><th>Exemplos</th><th>Risco principal</th><th>Como o laboratório ilustra</th></tr>
+    <tr><td><b>1. Cluster</b></td><td>control plane, kubelet dos nós, versão do Kubernetes</td><td>incompatibilidade de versão, APIs removidas</td><td>(fora do escopo do lab; mencionar o conceito)</td></tr>
+    <tr><td><b>2. Addons</b></td><td>CNI, CSI, ingress controller, CoreDNS, metrics-server, cert-manager</td><td>quebra de rede ou de volumes de todo o cluster</td><td>o metrics-server do k3s alimenta o HPA</td></tr>
+    <tr><td><b>3. Aplicações</b></td><td>backend, frontend (tags de imagem)</td><td>regressão de funcionalidade</td><td><code>kubectl set image</code>, <code>rollout undo</code>, <code>helm upgrade --set tag=</code></td></tr>
+    <tr><td><b>4. Dados</b></td><td>Postgres, esquemas, formato de dados entre versões <i>major</i></td><td>perda ou corrupção de dados (irreversível)</td><td>troca de <code>postgres:16</code> para <code>16.4</code> do StatefulSet</td></tr>
+  </table>
+
+  <h3>5.2 Sequência recomendada de um upgrade de cluster</h3>
+  <ol>
+    <li><b>Preparar:</b> ler as notas de versão e a lista de depreciações; rodar a verificação de APIs obsoletas; conferir compatibilidade dos addons com a nova versão.</li>
+    <li><b>Proteger:</b> backup do etcd e dos volumes; confirmar que o restore já foi testado; anunciar a janela de manutenção.</li>
+    <li><b>Testar fora de produção:</b> repetir todo o processo no ambiente de desenvolvimento e homologação (idealmente, um cluster recriado a partir do código).</li>
+    <li><b>Atualizar o control plane</b> antes dos workers. Em cloud, é uma operação do provedor; em on-prem, siga o procedimento da ferramenta (ex.: <code>kubeadm upgrade</code>).</li>
+    <li><b>Atualizar os workers aos poucos:</b> <code>cordon</code> + <code>drain</code> de um nó (ou de um grupo) por vez, respeitando PDB, atualizar, devolver ao serviço, validar.</li>
+    <li><b>Atualizar os addons</b> na ordem recomendada pela documentação de cada um.</li>
+    <li><b>Validar:</b> métricas, alertas, testes de fumaça das aplicações, SLOs.</li>
+    <li><b>Registrar:</b> o que foi feito, o que deu errado, o que mudar na próxima vez.</li>
+  </ol>
+  <div class="box"><b>Regra de versão (verificar na doc)</b>A política de <i>version skew</i> do Kubernetes limita a diferença entre control plane e kubelet, e o upgrade com kubeadm acontece <b>uma versão menor por vez</b>. Não se pula de uma versão menor para duas à frente. Conferir os números exatos na documentação da versão em uso, pois eles mudam entre releases.</div>
+
+  <h3>5.3 Estratégias de atualização de aplicação</h3>
+  <table>
+    <tr><th>Estratégia</th><th>Como funciona</th><th>Vantagem</th><th>Trade-off</th></tr>
+    <tr><td>Rolling update (padrão)</td><td>troca pods aos poucos, mantendo alguns antigos até os novos ficarem Ready</td><td>sem downtime, simples, nativo</td><td>duas versões convivem por um tempo; exige compatibilidade entre elas</td></tr>
+    <tr><td>Blue/Green</td><td>sobe a versão nova inteira ao lado e troca o tráfego</td><td>rollback instantâneo</td><td>dobra os recursos temporariamente</td></tr>
+    <tr><td>Canary</td><td>envia uma pequena parte do tráfego para a versão nova</td><td>detecta problemas com impacto pequeno</td><td>exige mecanismo de roteamento e métricas boas</td></tr>
+  </table>
+  <p><i>Exemplo do laboratório:</i> a atualização do backend do Guess Game usa rolling update. O Deployment mantém pods antigos até os novos passarem na readinessProbe, e <code>rollout undo</code> faz o rollback.</p>
+
+  <h3>5.4 Padronização para vários produtos</h3>
+  <ul>
+    <li>Um <b>modelo único</b> de chart/manifesto, com campos que cada produto personaliza (imagem, réplicas, recursos).</li>
+    <li><b>Mesmas probes, labels e políticas</b> exigidas por política de admissão: o que não cumpre o padrão não entra.</li>
+    <li><b>Calendário de upgrade comunicado</b> às equipes, com ambiente de teste disponível para elas validarem seus produtos antes.</li>
+    <li><b>Responsável identificado</b> por produto e por componente da plataforma.</li>
+  </ul>
+
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Alguém lendo só esta seção consegue responder: "o que atualizar, em que ordem, como testar e como voltar atrás?"</li>
+      <li>As quatro camadas aparecem com o risco de cada uma?</li>
+      <li>Há uma frase explícita sobre <b>o plano de rollback</b>, incluindo o caso dos dados, que normalmente não voltam?</li>
+      <li>O texto distingue on-prem (você faz o upgrade do control plane) de cloud (o provedor faz, mas você faz os nós e os addons)?</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 6</span>Referências verificáveis</h2>
+  <p class="why"><b>Por quê:</b> "uso de referências verificáveis" está nos critérios, no texto e na apresentação. Verificável significa que o professor consegue abrir e encontrar a afirmação.</p>
+
+  <div class="box warn"><b>Importante: confira você mesma(o)</b>A lista abaixo são fontes reais e conhecidas, para vocês começarem. Mas <b>eu não abri cada link agora</b>, e endereços mudam. Antes de citar, abram cada URL, confirmem que a página existe, que diz o que vocês afirmam, e anotem a <b>data de acesso</b>. Se algum link falhar, procurem o mesmo título no site da organização.</div>
+
+  <table>
+    <tr><th>Tema</th><th>Fonte para procurar</th><th>Onde está (verificar)</th></tr>
+    <tr><td>Geral / produção</td><td>Kubernetes Documentation: "Production environment"</td><td>kubernetes.io/docs/setup/production-environment/</td></tr>
+    <tr><td>Versões e upgrade</td><td>Kubernetes: "Version Skew Policy"; "Upgrading kubeadm clusters"; "Releases"</td><td>kubernetes.io/releases/version-skew-policy/ · kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/</td></tr>
+    <tr><td>Rede</td><td>Kubernetes: "Network Policies"; "Services, Load Balancing and Networking"; "Gateway API"</td><td>kubernetes.io/docs/concepts/services-networking/</td></tr>
+    <tr><td>Armazenamento</td><td>Kubernetes: "Persistent Volumes", "Storage Classes", "Volume Snapshots"</td><td>kubernetes.io/docs/concepts/storage/</td></tr>
+    <tr><td>Backup do etcd</td><td>Kubernetes: "Operating etcd clusters for Kubernetes"</td><td>kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/</td></tr>
+    <tr><td>Disponibilidade</td><td>Kubernetes: "Pod Disruption Budgets", "Pod Topology Spread Constraints", "Horizontal Pod Autoscaling", "Highly Available Topology"</td><td>kubernetes.io/docs/tasks/run-application/configure-pdb/ · kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/</td></tr>
+    <tr><td>Permissões</td><td>Kubernetes: "RBAC Good Practices", "Pod Security Standards", "Good practices for Kubernetes Secrets"</td><td>kubernetes.io/docs/concepts/security/</td></tr>
+    <tr><td>Segurança (guias)</td><td>NSA/CISA: <i>Kubernetes Hardening Guide</i>; CIS: <i>CIS Kubernetes Benchmark</i></td><td>buscar pelo título nos sites da NSA/CISA e do Center for Internet Security</td></tr>
+    <tr><td>Cloud</td><td>AWS: <i>EKS Best Practices Guide</i>; guias equivalentes do GKE e do AKS</td><td>aws.github.io/aws-eks-best-practices/ · documentação do provedor</td></tr>
+    <tr><td>Implantação / GitOps</td><td>Documentação do Helm, do Argo CD e do Flux</td><td>helm.sh/docs · argo-cd.readthedocs.io · fluxcd.io/docs</td></tr>
+    <tr><td>Backup de aplicações</td><td>Documentação do Velero</td><td>velero.io/docs</td></tr>
+    <tr><td>Operação / confiabilidade</td><td>Beyer et al., <i>Site Reliability Engineering</i>, O'Reilly, 2016 (SLOs, alertas, post-mortem)</td><td>livro; o texto completo é publicado pelo Google em sre.google/books</td></tr>
+    <tr><td>Livro de apoio</td><td>Burns, Beda, Hightower, Evenson, <i>Kubernetes: Up and Running</i>, O'Reilly (edição que vocês tiverem acesso)</td><td>livro; citar edição e ano da cópia consultada</td></tr>
+  </table>
+
+  <h3>Como citar (formato simples e consistente)</h3>
+<pre>[1] THE KUBERNETES AUTHORS. Network Policies. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    Acesso em: dd/mm/2026.
+[2] BEYER, B. et al. Site Reliability Engineering. O'Reilly Media, 2016.</pre>
+  <ul>
+    <li>No texto, marque a fonte com <code>[1]</code>, <code>[2]</code> logo depois da afirmação, e não só no fim.</li>
+    <li>No vídeo, <b>diga ou mostre a fonte</b> quando citar algo importante (o enunciado cobra isso na apresentação).</li>
+    <li>Copiem o link da página <b>específica</b>, e não só da home do site.</li>
+  </ul>
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Cada pessoa abriu todos os links que citou, no mesmo dia em que fechou o texto.</li>
+      <li>Toda afirmação técnica forte (números, versões, "padrão do Kubernetes é...") tem referência próxima.</li>
+      <li>Nenhuma referência foi inventada, adaptada de memória ou copiada sem abrir. Uma referência falsa pesa mais que uma ausente.</li>
+      <li>Há pelo menos uma referência por tema e por fase.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 7</span>Estrutura do PDF</h2>
+  <table>
+    <tr><th>Parte</th><th>Conteúdo</th><th>Tamanho sugerido</th></tr>
+    <tr><td><b>Capa (1ª página)</b></td><td>título, nomes da dupla, disciplina, data e <b>o link do vídeo</b>, bem visível</td><td>1 página</td></tr>
+    <tr><td>1. Introdução e premissas</td><td>objetivo, cenário (Passo 1), como ler o documento</td><td>1 página</td></tr>
+    <tr><td>2. Arquitetura de referência</td><td>o desenho do Passo 2 e a leitura dele</td><td>1 página</td></tr>
+    <tr><td>3. Matriz resumo</td><td>tabela 3 fases × 6 temas com as decisões principais e a aplicabilidade</td><td>1 página</td></tr>
+    <tr><td>4. Dia 0</td><td>os 6 temas, no molde do Passo 3</td><td>2 a 3 páginas</td></tr>
+    <tr><td>5. Dia 1</td><td>os 6 temas</td><td>2 a 3 páginas</td></tr>
+    <tr><td>6. Dia 2</td><td>os 6 temas, com o plano de atualização em destaque (Passo 5)</td><td>3 a 4 páginas</td></tr>
+    <tr><td>7. Exemplo: Guess Game</td><td>como o caso da Atividade 2 ilustra as recomendações (um quadro, não a repetição do README)</td><td>1 página</td></tr>
+    <tr><td>8. Conclusão</td><td>principais decisões e prioridades; o que fazer primeiro</td><td>meia página</td></tr>
+    <tr><td>Referências</td><td>lista numerada, com data de acesso</td><td>1 página</td></tr>
+  </table>
+  <p>A ordem sugerida é <b>por fase</b> (Dia 0, 1, 2), cada uma percorrendo os 6 temas, e não por tema, porque é assim que o professor explicou e é mais fácil de acompanhar no vídeo. Se a dupla preferir por tema, a matriz resumo cobre a visão cruzada.</p>
+
+  <h3>Matriz resumo (modelo para a página 3)</h3>
+  <table>
+    <tr><th>Tema</th><th class="f0">Dia 0 (design)</th><th class="f1">Dia 1 (instalação)</th><th class="f2">Dia 2 (manutenção)</th></tr>
+    <tr><td>Rede</td><td>CIDRs, CNI, entrada</td><td>Ingress, TLS, default-deny</td><td>DNS, certificados, atualizar CNI</td></tr>
+    <tr><td>Armazenamento</td><td>RPO/RTO, onde ficam os bancos, CSI</td><td>StorageClass, snapshots, Velero</td><td>restore testado, capacidade</td></tr>
+    <tr><td>Disponibilidade</td><td>SLO, HA, capacidade</td><td>réplicas, probes, PDB, HPA</td><td>testes de falha, revisão de SLO</td></tr>
+    <tr><td>Permissões</td><td>OIDC, tenancy, segredos</td><td>RBAC, PSS, admissão</td><td>auditoria, rotação</td></tr>
+    <tr><td>Implantação</td><td>Helm/Kustomize, IaC, Git</td><td>GitOps, CI/CD, tags imutáveis</td><td>promoção por PR, rollback</td></tr>
+    <tr><td>Manutenibilidade</td><td>política de versões, janelas</td><td>observabilidade, quotas</td><td><b>plano de atualização em camadas</b></td></tr>
+  </table>
+  <div class="box"><b>Dica de PDF</b>Escrevam em um Google Docs ou Word compartilhado e exportem para PDF no final (Arquivo → Baixar → PDF). Depois de exportar, abram o PDF e <b>cliquem no link do vídeo</b> para garantir que ele funciona.</div>
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>O link do vídeo está na <b>primeira página</b> e abre sem pedir login ou permissão (abra em janela anônima).</li>
+      <li>O sumário e a numeração de seções estão consistentes.</li>
+      <li>O PDF abre bem em outro computador (fontes, tabelas e imagem do desenho legíveis).</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 8</span>Revisão final de coerência</h2>
+  <p class="why">"Coerência das decisões propostas" é critério de nota. Em dupla, cada pessoa lê o texto inteiro que a <b>outra</b> escreveu, procurando contradições.</p>
+  <table>
+    <tr><th>Procure por...</th><th>Exemplo de incoerência</th></tr>
+    <tr><td>Decisão que depende de outra não tomada</td><td>"usar autoscaling de nós" sem falar de requests/limits ou capacidade em on-prem</td></tr>
+    <tr><td>Recomendação sem aplicabilidade</td><td>citar uma ferramenta que só existe em cloud como se valesse para on-prem</td></tr>
+    <tr><td>Dia 1 que contradiz o Dia 0</td><td>Dia 0 escolhe Calico; Dia 1 instala outro CNI</td></tr>
+    <tr><td>Dia 2 que não conecta com Dia 0</td><td>Dia 0 define janelas de manutenção e Dia 2 nunca as menciona</td></tr>
+    <tr><td>Termos diferentes para a mesma coisa</td><td>alternar "worker", "nó" e "node" sem padrão</td></tr>
+    <tr><td>Afirmações sem fonte</td><td>números e versões sem referência</td></tr>
+  </table>
+  <label class="chk"><input type="checkbox"><span>Cada pessoa revisou os temas da outra, buscando contradições</span></label>
+  <label class="chk"><input type="checkbox"><span>Todos os 6 temas estão nas 3 fases</span></label>
+  <label class="chk"><input type="checkbox"><span>O Dia 2 é a parte mais robusta e destaca a atualização</span></label>
+  <label class="chk"><input type="checkbox"><span>Linguagem uniforme: o texto parece de um só autor, e não de dois</span></label>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 9</span>Roteiro do vídeo de 15 minutos</h2>
+  <p class="why">O vídeo é avaliado nos mesmos critérios do documento e <b>também cobra referências</b>. Com 15 minutos e duas pessoas, cada uma fala cerca de 7 minutos. Em cada fase, <b>cada pessoa fala dos temas que escreveu</b>, e assim explica com segurança e com as próprias palavras.</p>
+  <table>
+    <tr><th>Tempo</th><th>Quem</th><th>Conteúdo</th><th>Tela</th></tr>
+    <tr><td>0:00 – 1:30</td><td>A</td><td>Apresenta a dupla, o objetivo e as premissas (on-prem + cloud, vários produtos). Explica a ideia de Dia 0/1/2 como o professor definiu</td><td>capa + premissas</td></tr>
+    <tr><td>1:30 – 2:30</td><td>A</td><td>Mostra a arquitetura de referência e como o Guess Game entra como exemplo</td><td>o desenho (Passo 2)</td></tr>
+    <tr><td>2:30 – 4:15</td><td>A</td><td><b>Dia 0</b> dos seus temas: Rede, Armazenamento, Permissões. Dá 1 destaque por tema, com trade-off</td><td>tabelas 4.1, 4.2, 4.4</td></tr>
+    <tr><td>4:15 – 6:00</td><td>B</td><td><b>Dia 0</b> dos seus temas: Disponibilidade, Implantação, Manutenibilidade. Dá 1 destaque por tema, com trade-off</td><td>tabelas 4.3, 4.5, 4.6</td></tr>
+    <tr><td>6:00 – 7:30</td><td>A</td><td><b>Dia 1</b> dos seus temas: CNI/NetworkPolicy/Ingress, StorageClass e backup, RBAC e PSS. Mostra o Guess Game como exemplo</td><td>tabelas + trecho do lab</td></tr>
+    <tr><td>7:30 – 9:00</td><td>B</td><td><b>Dia 1</b> dos seus temas: réplicas, probes, PDB, HPA, GitOps e CI/CD, observabilidade e quotas. Mostra manifestos do Guess Game</td><td>tabelas + trecho do lab</td></tr>
+    <tr><td>9:00 – 12:00</td><td>B</td><td><b>Dia 2 (a maior parte):</b> o plano de atualização. As 4 camadas, a sequência do upgrade, estratégias (rolling, blue/green, canary), rollback, padronização para vários produtos. Demonstra <code>rollout</code> e <code>helm upgrade</code> no lab, se houver tempo</td><td>Passo 5 + demo curta</td></tr>
+    <tr><td>12:00 – 14:00</td><td>A</td><td><b>Dia 2</b> dos seus temas: restore testado, rotação de segredos e certificados, auditoria de RBAC, atualização do CNI. Liga com o upgrade que a B explicou</td><td>tabelas 4.1, 4.2, 4.4</td></tr>
+    <tr><td>14:00 – 15:00</td><td>B</td><td>Conclusão: prioridades ("se só puder fazer 3 coisas") e menção às referências principais</td><td>conclusão + lista de referências</td></tr>
+  </table>
+  <h3>Regras para o vídeo</h3>
+  <ul>
+    <li><b>Cite as fontes falando</b>: "segundo a documentação oficial do Kubernetes sobre Network Policies...". Mostre a referência na tela.</li>
+    <li>Cada pessoa deve <b>explicar com suas palavras</b>, sem ler o documento, inclusive as partes que a outra escreveu.</li>
+    <li>Não passe de 15 minutos, mas também não fique muito abaixo. Faça um ensaio cronometrado.</li>
+    <li>Não gaste tempo mostrando comandos. A demonstração é para ilustrar e deve ter no máximo 1 ou 2 minutos.</li>
+    <li>Teste áudio e compartilhamento de tela antes. Gravar pelo Meet/Teams/Zoom costuma funcionar bem para duas pessoas.</li>
+  </ul>
+  <div class="box"><b>Pergunta que vocês devem saber responder</b>"Por que vocês fizeram esta recomendação e o que ela custa?" Se cada uma souber responder isso para os seus temas, a apresentação sai sólida.</div>
+  <div class="check"><div class="ct">✔ Como conferir</div>
+    <ul>
+      <li>Ensaio completo cronometrado terminou entre 14 e 15 minutos.</li>
+      <li>Foram citadas pelo menos 4 ou 5 fontes durante a fala.</li>
+      <li>O Dia 2 ocupa a maior parte do tempo e inclui a ideia de atualização em camadas.</li>
+      <li>Depois de subir o vídeo, vocês abriram o link em janela anônima e ele reproduz.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="tag">Passo 10</span>Entrega e checklist final</h2>
+  <label class="chk"><input type="checkbox"><span>PDF final gerado, revisado e com o <b>link do vídeo na primeira página</b></span></label>
+  <label class="chk"><input type="checkbox"><span>Vídeo com 15 minutos, em YouTube não listado ou Drive com acesso por link</span></label>
+  <label class="chk"><input type="checkbox"><span>Link do vídeo testado em janela anônima</span></label>
+  <label class="chk"><input type="checkbox"><span>Dia 0, Dia 1 e Dia 2 cobertos, cada um com os 6 temas</span></label>
+  <label class="chk"><input type="checkbox"><span>Cada recomendação indica on-prem, cloud ou ambos</span></label>
+  <label class="chk"><input type="checkbox"><span>Dia 2 destaca a atualização (cluster, addons, aplicações, dados)</span></label>
+  <label class="chk"><input type="checkbox"><span>Referências verificáveis, abertas e com data de acesso</span></label>
+  <label class="chk"><input type="checkbox"><span>Entrega feita no portal por <b>uma</b> pessoa da dupla (o tipo é "upload de arquivo")</span></label>
+  <label class="chk"><input type="checkbox"><span>A outra pessoa da dupla conferiu que a entrega aparece no portal</span></label>
+  <div class="box warn"><b>Atenção ao prazo</b>O vencimento é quinta-feira, 24/12, às 23:59, véspera de Natal, e o mesmo dia da Atividade 2. Entregar em 23/12 deixa uma margem para imprevistos de internet ou de upload do vídeo.</div>
+</section>
+
+<section>
+  <h2>Como vamos trabalhar juntos</h2>
+  <ul>
+    <li>Me diga em qual passo vocês estão, e eu ajudo a aprofundar cada tema.</li>
+    <li>Posso ajudar a <b>explicar</b> qualquer recomendação até você conseguir dizer com suas palavras (o importante para o vídeo).</li>
+    <li>Quando vocês tiverem rascunho, posso revisar <b>coerência, clareza e lacunas</b>, e apontar afirmações que precisam de referência.</li>
+    <li>Posso ajudar a fazer o ensaio do vídeo: eu pergunto como se fosse o professor.</li>
+    <li>O que eu <b>não</b> faço é inventar referência. Quando vocês acharem a fonte, me passem o trecho, e eu ajudo a citar e a verificar se ele sustenta o que o texto afirma.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+  // índice lateral gerado a partir dos títulos das seções
+  const nav=document.getElementById('toc');
+  document.querySelectorAll('main section').forEach((sec,i)=>{
+    sec.id='s'+(i+1);
+    const h=sec.querySelector('h2');
+    const t=h.textContent.replace(/^(Passo \d+)/,'$1 · ');
+    const a=document.createElement('a');a.href='#s'+(i+1);a.textContent=t;nav.appendChild(a);
+  });
+  const links=[...nav.querySelectorAll('a')];
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-10% 0px -80% 0px'});
+  document.querySelectorAll('main section').forEach(x=>obs.observe(x));
+  // salva o progresso das caixinhas
+  const boxes=[...document.querySelectorAll('input[type=checkbox]')];
+  const key='roteiro-trabalho-final';
+  const saved=JSON.parse(localStorage.getItem(key)||'[]');
+  boxes.forEach((b,i)=>{b.checked=!!saved[i];b.addEventListener('change',()=>localStorage.setItem(key,JSON.stringify(boxes.map(x=>x.checked))))});
+</script>
+</body>
+</html>
