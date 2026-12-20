@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boas Práticas de Kubernetes: Dia 0, 1 e 2 (slides do vídeo)</title>
+<style>
+:root{--txt:#f8fafc;--mut:#b6c2d6;--line:rgba(255,255,255,.16);--glass:rgba(255,255,255,.07);--ok:#86efac;--bad:#fca5a5;--y:#fde047}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b1020;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.deck{display:flex;height:100vh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100vw;height:100vh;scroll-snap-align:start;padding:4.5vh 5vw 8vh;display:flex;flex-direction:column;gap:1.8vh;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2))}
+.slide.g{--bg1:#111827;--bg2:#312e81;--acc:#a5b4fc}
+.slide.d0{--bg1:#0b1b3a;--bg2:#1e4fa8;--acc:#7dd3fc}
+.slide.d1{--bg1:#04302c;--bg2:#13795f;--acc:#6ee7b7}
+.slide.d2{--bg1:#3a0f1c;--bg2:#a2481f;--acc:#fdba74}
+h1{font-size:clamp(28px,4.6vw,66px);line-height:1.08}
+h2{font-size:clamp(22px,3vw,44px);line-height:1.15}
+h3{font-size:clamp(15px,1.7vw,25px);color:var(--acc)}
+p,li,td,th{font-size:clamp(13px,1.45vw,21px);line-height:1.38}
+ul{padding-left:1.2em;display:flex;flex-direction:column;gap:.4vh}
+.sub{color:var(--mut);font-size:clamp(14px,1.6vw,24px)}
+.eyebrow{display:flex;align-items:center;gap:.8vw;flex-wrap:wrap;font-size:clamp(11px,1.1vw,16px)}
+.chip{display:inline-block;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.25em .85em;border-radius:99px;
+  background:rgba(255,255,255,.14);color:#fff;font-size:inherit}
+.chip.acc{background:var(--acc);color:#0b1020}
+.tg{display:inline-block;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:.3em .9em;border-radius:8px;font-size:clamp(11px,1.15vw,17px);color:#0b1020}
+.tg small{font-weight:600;letter-spacing:0;text-transform:none;opacity:.8;margin-left:.4em}
+.tg-ambos{background:#c4b5fd}.tg-on{background:#fcd34d}.tg-cl{background:#67e8f9}
+.legenda{display:flex;flex-direction:column;gap:1.2vh;margin-top:1.5vh}
+.legenda div{display:flex;align-items:center;gap:1vw;font-size:clamp(14px,1.6vw,24px);color:var(--mut)}
+.legenda .tg{min-width:7.5em;text-align:center}
+.tema{font-size:clamp(44px,7vw,104px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.subt{font-size:clamp(16px,2.1vw,32px);color:var(--acc);font-weight:500}
+.hm{display:grid;grid-template-columns:1fr auto 1fr;gap:1.2vw;align-items:stretch}
+.hm .arrow{align-self:center;font-size:clamp(20px,2.6vw,40px);color:var(--acc)}
+.box{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:1.2vh 1.3vw;display:flex;flex-direction:column;gap:.5vh;min-height:0}
+.box .lbl{font-size:clamp(10px,1vw,14px);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.box.novo{border:1.5px solid var(--acc);background:rgba(255,255,255,.1)}
+.box.novo .lbl{color:var(--acc)}
+.box p,.box li{font-size:clamp(14px,1.6vw,24px)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.6vh;justify-content:center}
+.body>.grid{flex:1;max-height:72%}
+.body .card p,.body .card li{font-size:clamp(14px,1.65vw,25px)}
+.body .card h3{font-size:clamp(16px,2vw,30px)}
+.body .card .grp{font-size:clamp(11px,1.05vw,15px)}
+.body>ul{gap:1vh}.body>ul li,.body>p{font-size:clamp(15px,1.75vw,27px)}
+.card{justify-content:center}
+.grid{display:grid;gap:1.2vw;min-height:0}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:1.1vh 1vw;display:flex;flex-direction:column;gap:.4vh;min-height:0}
+.card h3{font-size:clamp(14px,1.55vw,22px);color:#fff}
+.card p,.card li{font-size:clamp(12px,1.25vw,18px)}
+.card .grp{font-size:clamp(10px,.95vw,13px);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.card.ok{border:2px solid var(--ok);background:rgba(134,239,172,.1)}
+.card.ok h3::after{content:" ✓";color:var(--ok)}
+.pro{color:var(--ok)}.con{color:var(--bad)}
+.num{font-size:clamp(20px,2.4vw,36px);font-weight:800;color:var(--acc);line-height:1}
+.y{background:var(--y);color:#1c1917 !important;padding:.05em .4em;border-radius:5px}
+body.rec .y{background:none;color:inherit !important;padding:0}
+code{background:rgba(0,0,0,.35);padding:.1em .4em;border-radius:5px;font-size:.92em;color:#fde68a}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:.7vh .7vw;text-align:left;vertical-align:top}
+th{background:rgba(0,0,0,.25);color:var(--acc)}
+.foot{position:absolute;left:5vw;right:5vw;bottom:2.2vh;display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:clamp(11px,1.05vw,15px);gap:2vw}
+.foot .ref{max-width:72%}.foot b{color:#fff}
+.notas{display:none}
+body.mostrar-notas .notas{display:block;position:absolute;left:5vw;right:5vw;bottom:5.5vh;background:#0b1020ee;border:1px dashed var(--acc);border-radius:10px;padding:1vh 1.2vw;font-size:clamp(12px,1.25vw,18px);color:#cbd5e1;z-index:5}
+.notas b{color:var(--acc)}
+#prog{position:fixed;top:0;left:0;height:5px;background:linear-gradient(90deg,#7dd3fc,#86efac);width:0;z-index:20;transition:width .25s}
+#hud{position:fixed;right:1vw;top:1vh;z-index:20;font-size:12px;color:var(--mut);background:#0b1020cc;padding:.4em .8em;border-radius:8px}
+#hud kbd{background:#334155;border-radius:4px;padding:0 .4em;color:#fff}
+body.rec #hud{opacity:0}body.rec #hud:hover{opacity:1}
+/* capas */
+.cover{justify-content:center;gap:2.2vh}
+.cover h1{font-size:clamp(40px,7vw,104px);letter-spacing:-.02em}
+.cover .lema{font-size:clamp(16px,2vw,30px);color:var(--acc);font-style:italic;max-width:85%}
+.indice{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2vh 1.6vw;counter-reset:i;margin-top:1vh}
+.indice li{counter-increment:i;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:1.6vh 1.2vw;font-size:clamp(15px,1.8vw,27px)}
+.indice li::before{content:counter(i);font-weight:800;color:var(--acc);margin-right:.5em}
+.indice li small{display:block;color:var(--mut);font-size:.82em;margin-top:.3vh}
+/* diagramas */
+.flow{display:flex;align-items:stretch;gap:.8vw;flex:1;min-height:0}
+.node{flex:1;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:1.2vh .9vw;display:flex;flex-direction:column;gap:.5vh;justify-content:center;text-align:center}
+.node b{font-size:clamp(18px,2.2vw,34px)}.node small{color:var(--mut);font-size:clamp(13px,1.4vw,21px)}
+.node.hl{border:1.5px solid var(--acc)}
+.flow .sep{align-self:center;color:var(--acc);font-size:clamp(18px,2.2vw,32px)}
+.layer{flex:1;border-radius:12px;padding:1vh 1.3vw;border:1px solid var(--line);background:var(--glass);display:flex;gap:1vw;align-items:center;justify-content:space-between}
+.layer .l{font-size:clamp(15px,1.9vw,28px)}.layer em{color:var(--mut);font-style:normal;font-size:clamp(12px,1.3vw,19px);text-align:right}
+.nsrow{flex:1.6;display:grid;grid-template-columns:2fr 1fr;gap:1vw}
+.pods{display:grid;grid-template-columns:repeat(3,1fr);gap:.7vw}
+.pods div{display:flex;flex-direction:column;justify-content:center;font-size:clamp(14px,1.6vw,24px);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:9px;padding:.7vh .6vw;text-align:center;font-size:clamp(14px,1.6vw,24px)}
+.pods small{display:block;color:var(--mut);font-size:.8em}
+@media print{.deck{display:block;overflow:visible}.slide{height:auto;min-height:100vh;page-break-after:always}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="hud"><kbd>←</kbd><kbd>→</kbd> navegar · <kbd>H</kbd> tirar destaque amarelo (gravação) · <kbd>N</kbd> notas de fala · <kbd>F</kbd> tela cheia</div>
+<main class="deck" id="deck">
+<section class="slide g cover" data-quem="B" data-tempo="0:00 – 0:30">
+  <div class="eyebrow"><span class="chip acc">Unidade II · Kubernetes</span></div>
+  <h1>Boas Práticas de Kubernetes: estudo de caso Guess Game</h1>
+  <p class="lema">Dia 0 (design) · Dia 1 (instalação) · Dia 2 (manutenção)</p>
+  <p class="sub">Integrantes: <span class="y">[Nome da Pessoa A]</span> e <span class="y">[Nome da Pessoa B]</span> · <span class="y">[data de entrega]</span></p>
+  <div class="legenda">
+    <div><span class="tg tg-ambos">Ambos</span> vale para on-premises e para cloud</div>
+    <div><span class="tg tg-on">On-prem</span> só quando você opera a infraestrutura (datacenter próprio)</div>
+    <div><span class="tg tg-cl">Cloud</span> só em provedor gerenciado (EKS, GKE, AKS...)</div>
+  </div>
+  <p class="sub">Legenda: a tag aparece no topo de cada slide, ao lado do dia.</p>
+  <div class="notas"><b>Fala (B):</b> apresentar a dupla e o método: opções → prós e contras → escolha, sempre partindo do Guess Game de hoje.</div>
+</section>
+<section class="slide g" data-quem="B" data-tempo="0:30 – 1:15" style="gap:1.2vh">
+  <div class="eyebrow"><span class="chip acc">Contexto 1/2</span></div>
+  <div><div class="tema">Guess Game hoje</div><div class="subt">Unidade I: Docker Compose em um único host</div></div>
+  <svg viewBox="0 0 1700 560" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="flex:1;min-height:0"><style>
+.t{fill:#fff;font-weight:700;text-anchor:middle}.s{fill:#c7d2fe;font-size:22px;text-anchor:middle}.sl{fill:#c7d2fe;font-size:22px;text-anchor:start}.se{text-anchor:end}
+.nb{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.35);stroke-width:2}
+.hl{fill:rgba(165,180,252,.2);stroke:#a5b4fc;stroke-width:3}
+.gm{fill:rgba(134,239,172,.16);stroke:#86efac;stroke-width:2.5}
+.ot{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.3);stroke-width:2;stroke-dasharray:6 5}
+.zn{fill:none;stroke-width:3;stroke-dasharray:10 7}
+.lb{font-size:22px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+</style><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a5b4fc"/></marker></defs>
+<!-- host -->
+<rect x="250" y="10" width="1440" height="540" rx="26" fill="rgba(255,255,255,.04)" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-dasharray="14 9"/>
+<text class="lb" x="280" y="48" fill="#e0e7ff">1 host · Docker Compose</text>
+<!-- redes -->
+<rect class="zn" x="290" y="75" width="770" height="330" rx="22" stroke="#7dd3fc"/>
+<text class="lb" x="312" y="108" fill="#7dd3fc">rede frontend-net</text>
+<rect class="zn" x="690" y="190" width="960" height="330" rx="22" stroke="#fcd34d"/>
+<text class="lb" x="712" y="500" fill="#fcd34d">rede backend-net</text>
+<!-- navegador -->
+<rect class="nb" x="10" y="215" width="190" height="130" rx="16"/><text class="t" x="105.0" y="274.0" font-size="28">Navegador</text><text class="s" x="105.0" y="306.0">localhost</text><text class="s" x="105.0" y="332.0">:8080</text>
+<line x1="200" y1="280" x2="310" y2="280" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/><text class="s" style="font-size:20px" x="255" y="262" fill="#c7d2fe">8080</text>
+<!-- web -->
+<rect class="hl" x="310" y="185" width="250" height="190" rx="16"/><text class="t" x="435.0" y="274.0" font-size="30">web</text><text class="s" x="435.0" y="306.0">NGINX + React</text><text class="s" x="435.0" y="332.0">proxy reverso</text>
+<rect x="345" y="150" width="171" height="34" rx="17" fill="#fca5a5"/><text x="430.5" y="174" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">ponto único</text>
+<line x1="560" y1="280" x2="720" y2="280" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/><text class="s" style="font-size:20px" x="628" y="260" fill="#c7d2fe">round-robin</text>
+<!-- backend x3 -->
+<rect class="hl" x="720" y="215" width="310" height="130" rx="16"/>
+<text class="t" x="875" y="248" font-size="26">backend × 3</text>
+<rect class="nb" x="735" y="262" width="84" height="62" rx="10"/><text class="s" x="777" y="300">flask</text>
+<rect class="nb" x="833" y="262" width="84" height="62" rx="10"/><text class="s" x="875" y="300">flask</text>
+<rect class="nb" x="931" y="262" width="84" height="62" rx="10"/><text class="s" x="973" y="300">flask</text>
+<line x1="1030" y1="280" x2="1210" y2="280" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/><text class="s" style="font-size:20px" x="1120" y="260" fill="#c7d2fe">SQL</text>
+<!-- db -->
+<rect class="hl" x="1210" y="215" width="230" height="130" rx="16"/><text class="t" x="1325.0" y="274.0" font-size="30">db</text><text class="s" x="1325.0" y="306.0">Postgres 16</text>
+<rect x="1225" y="180" width="171" height="34" rx="17" fill="#fca5a5"/><text x="1310.5" y="204" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">ponto único</text>
+<line x1="1325" y1="345" x2="1325" y2="395" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/>
+<!-- volume -->
+<path d="M1215 420 v60 a100 24 0 0 0 200 0 v-60" class="nb"/><ellipse cx="1315" cy="420" rx="100" ry="24" class="nb"/>
+<text class="t" x="1315" y="458" font-size="26">pgdata</text><text class="s" x="1315" y="488" font-size="20">volume no host</text>
+<!-- notas -->
+<text class="sl" x="300" y="470" fill="#fff" font-size="24">.env: versões e senha em texto</text>
+</svg>
+  <div class="grid g3" style="flex:none">
+  <div class="box"><span class="lbl">Funciona</span><p>Só a 8080 é publicada; healthcheck e <code>restart</code>; Postgres 16 → 16.4 sem perder dados.</p></div>
+  <div class="box novo"><span class="lbl">Limitação</span><p>NGINX e Postgres únicos; backend não reconecta ao banco recriado; <code>kill</code> não reinicia.</p></div>
+  <div class="box novo"><span class="lbl">Limitação</span><p>Um só host; senha em texto no <code>.env</code>; upgrade major do Postgres exige dump/restore.</p></div>
+</div>
+  <div class="foot"><span class="ref">Fonte: README do repositório trabalho-docker-guess-game (Unidade I)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> mostrar que o ponto de partida é um Compose bem feito, mas de um host só.</div>
+</section>
+<section class="slide g" data-quem="B" data-tempo="1:15 – 2:00" style="gap:1.2vh">
+  <div class="eyebrow"><span class="chip acc">Contexto 2/2</span></div>
+  <div><div class="tema">Guess Game depois</div><div class="subt">se a proposta for implementada: uma plataforma Kubernetes com vários produtos</div></div>
+  <svg viewBox="0 0 1700 680" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="flex:1;min-height:0"><style>
+.t{fill:#fff;font-weight:700;text-anchor:middle}.s{fill:#c7d2fe;font-size:22px;text-anchor:middle}.sl{fill:#c7d2fe;font-size:22px;text-anchor:start}.se{text-anchor:end}
+.nb{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.35);stroke-width:2}
+.hl{fill:rgba(165,180,252,.2);stroke:#a5b4fc;stroke-width:3}
+.gm{fill:rgba(134,239,172,.16);stroke:#86efac;stroke-width:2.5}
+.ot{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.3);stroke-width:2;stroke-dasharray:6 5}
+.zn{fill:none;stroke-width:3;stroke-dasharray:10 7}
+.lb{font-size:22px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+</style><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a5b4fc"/></marker></defs>
+<!-- usuarios e entrada -->
+<rect class="nb" x="10" y="20" width="170" height="80" rx="16"/><text class="t" x="95.0" y="70.0" font-size="26">Usuários</text>
+<line x1="180" y1="60" x2="235" y2="60" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/>
+<rect class="hl" x="240" y="10" width="1000" height="100" rx="18"/>
+<text class="t" x="740" y="52" font-size="28">Load Balancer + Gateway API</text>
+<text class="s" x="740" y="86">TLS automático (cert-manager) · rotas por produto</text>
+<rect x="1010" y="0" width="236" height="34" rx="17" fill="#fcd34d"/><text x="1128.0" y="24" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">era: NGINX único</text>
+<line x1="740" y1="110" x2="740" y2="140" stroke="#a5b4fc" stroke-width="4" marker-end="url(#ah)"/>
+<!-- cluster -->
+<rect x="240" y="140" width="1000" height="530" rx="24" fill="rgba(255,255,255,.04)" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-dasharray="14 9"/>
+<text class="lb" x="262" y="172" fill="#e0e7ff">Cluster Kubernetes · Calico + CSI</text>
+<rect x="950" y="148" width="262" height="34" rx="17" fill="#fcd34d"/><text x="1081.0" y="172" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">era: 1 host Docker</text>
+<!-- control plane -->
+<rect class="nb" x="260" y="190" width="960" height="64" rx="14"/>
+<text class="sl" x="284" y="230" fill="#fff" font-size="23" font-weight="700">Control plane HA</text>
+<rect class="hl" x="560" y="200" width="190" height="44" rx="9"/><text class="t" x="655" y="229" font-size="20" style="font-weight:600">nó 1 · etcd</text>
+<rect class="hl" x="770" y="200" width="190" height="44" rx="9"/><text class="t" x="865" y="229" font-size="20" style="font-weight:600">nó 2 · etcd</text>
+<rect class="hl" x="980" y="200" width="190" height="44" rx="9"/><text class="t" x="1075" y="229" font-size="20" style="font-weight:600">nó 3 · etcd</text>
+<!-- zonas -->
+<rect class="nb" x="260" y="270" width="320" height="260" rx="16"/><text class="lb" x="420" y="298" text-anchor="middle" fill="#c7d2fe" font-size="20">Zona A</text><text class="s" x="420" y="330" font-size="19">worker</text><rect class="gm" x="280" y="342" width="280" height="46" rx="9"/><text class="t" x="420.0" y="372.0" font-size="21" style="font-weight:600">frontend</text><rect class="gm" x="280" y="400" width="280" height="46" rx="9"/><text class="t" x="420.0" y="430.0" font-size="21" style="font-weight:600">backend · HPA</text><rect class="gm" x="280" y="458" width="280" height="46" rx="9"/><text class="t" x="420.0" y="488.0" font-size="21" style="font-weight:600">Postgres + PVC</text>
+<rect class="nb" x="590" y="270" width="320" height="260" rx="16"/><text class="lb" x="750" y="298" text-anchor="middle" fill="#c7d2fe" font-size="20">Zona B</text><text class="s" x="750" y="330" font-size="19">worker</text><rect class="gm" x="610" y="342" width="280" height="46" rx="9"/><text class="t" x="750.0" y="372.0" font-size="21" style="font-weight:600">frontend</text><rect class="gm" x="610" y="400" width="280" height="46" rx="9"/><text class="t" x="750.0" y="430.0" font-size="21" style="font-weight:600">backend · HPA</text><rect class="ot" x="610" y="458" width="280" height="46" rx="9"/><text class="t" x="750.0" y="488.0" font-size="21" style="font-weight:600">produto-B</text>
+<rect class="nb" x="920" y="270" width="320" height="260" rx="16"/><text class="lb" x="1080" y="298" text-anchor="middle" fill="#c7d2fe" font-size="20">Zona C</text><text class="s" x="1080" y="330" font-size="19">worker</text><rect class="gm" x="940" y="342" width="280" height="46" rx="9"/><text class="t" x="1080.0" y="372.0" font-size="21" style="font-weight:600">backend · HPA</text><rect class="ot" x="940" y="400" width="280" height="46" rx="9"/><text class="t" x="1080.0" y="430.0" font-size="21" style="font-weight:600">produto-C</text><rect class="ot" x="940" y="458" width="280" height="46" rx="9"/><text class="t" x="1080.0" y="488.0" font-size="21" style="font-weight:600">produto-B</text>
+<!-- legenda -->
+<rect class="gm" x="266" y="548" width="26" height="22" rx="5"/><text class="sl" x="302" y="567" font-size="21" fill="#fff">namespace guess-game (quota, LimitRange, default-deny)</text>
+<rect class="ot" x="266" y="580" width="26" height="22" rx="5"/><text class="sl" x="302" y="599" font-size="21" fill="#fff">outros produtos, mesmo modelo de chart</text>
+<text class="sl" x="266" y="640" font-size="19">PDB + spread entre zonas · Postgres em StatefulSet + PVC (ou gerenciado)</text>
+<!-- plataforma -->
+<text class="lb" x="1270" y="40" fill="#e0e7ff">Plataforma</text>
+<rect x="1455" y="10" width="223" height="34" rx="17" fill="#fcd34d"/><text x="1566.5" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">era: compose up</text>
+<rect class="hl" x="1270" y="60" width="420" height="68" rx="14"/><text class="t" x="1480" y="102" font-size="24">Git → CI → Argo CD</text>
+<rect class="nb" x="1270" y="142" width="420" height="68" rx="14"/><text class="t" x="1480" y="184" font-size="24">Registry (tag fixa)</text>
+<rect class="nb" x="1270" y="224" width="420" height="68" rx="14"/><text class="t" x="1480" y="266" font-size="24">Prometheus · Grafana · logs</text>
+<rect class="nb" x="1270" y="306" width="420" height="68" rx="14"/><text class="t" x="1480" y="348" font-size="24">Velero · backup externo</text>
+<rect class="nb" x="1270" y="388" width="420" height="68" rx="14"/><text class="t" x="1480" y="430" font-size="24">External Secrets + cofre/KMS</text>
+<rect x="1270" y="470" width="262" height="34" rx="17" fill="#fcd34d"/><text x="1401.0" y="494" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1917">era: senha no .env</text>
+<rect class="ot" x="1270" y="530" width="420" height="100" rx="14"/><text class="t" x="1480" y="572" font-size="24">Atualização em 4 camadas</text><text class="s" x="1480" y="604" font-size="21">dev → homologação → produção</text>
+</svg>
+  <div class="foot"><span class="ref">Proposta do grupo (Dia 0, 1 e 2)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> percorrer da entrada para a plataforma e dizer o que substitui o quê. Voltar a este slide no início de cada dia.</div>
+</section>
+<section class="slide cover d0" data-quem="A" data-tempo="2:00 – 2:20">
+  <div class="eyebrow"><span class="chip acc">Neste bloco</span></div>
+  <h1>Dia 0 (design)</h1>
+  <p class="lema">“Tudo aquilo que, se você não pensar antes, vai dar problema depois.”</p>
+  <ol class="indice"><li><b>Rede · A</b><small>CIDRs, CNI, entrada de tráfego</small></li><li><b>Armazenamento · A</b><small>RPO/RTO, banco, driver CSI</small></li><li><b>Manutenibilidade · A</b><small>estratégia de nós, versões, janelas</small></li><li><b>Disponibilidade · B</b><small>SLO, HA do control plane, zonas, taints</small></li><li><b>Permissões · B</b><small>identidade, namespaces, segredos</small></li><li><b>Implantação · B</b><small>empacotamento e provisionamento</small></li></ol>
+  <div class="notas"><b>Fala (A):</b> usar a definição do professor para o Dia 0. Trocar CIDR, CNI ou identidade depois normalmente exige recriar o cluster.</div>
+</section>
+<section class="slide d0" data-quem="A" data-tempo="2:20 – 2:55">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Rede</div><div class="subt">CIDRs, CNI, entrada de tráfego</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>2 redes Docker (<code>frontend-net</code>, <code>backend-net</code>); um NGINX único faz proxy e balanceia; só a 8080 é publicada.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Planejar CIDRs de pods/services sem sobrepor a rede da empresa; trocar as 2 redes por CNI com NetworkPolicy; trocar o NGINX único por Gateway API.</p></div>
+  </div>
+  <div class="body"><div class="grid g4"><div class="card ok"><span class="grp">Decisão 1 · CNI</span><h3>Calico</h3><p>maduro, NetworkPolicy forte</p><p class="pro">+ NetworkPolicy estável</p><p class="con">– sem eBPF nativo</p></div><div class="card"><span class="grp">Decisão 1 · CNI</span><h3>Cilium</h3><p class="pro">+ eBPF, observabilidade L3–L7</p><p class="con">– curva de aprendizado maior</p></div><div class="card"><span class="grp">Decisão 2 · Entrada</span><h3>Ingress</h3><p class="pro">+ simples, maduro</p><p class="con">– só HTTP/S, annotations não portáveis</p></div><div class="card ok"><span class="grp">Decisão 2 · Entrada</span><h3>Gateway API</h3><p class="pro">+ portátil, multi-protocolo, habilita canary</p><p class="con">– exige instalar CRDs</p></div></div><p class="sub">Em cloud, o CNI da VPC consome IPs da sub-rede: planejar o tamanho dela.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Network Policies</b> (kubernetes.io) · <b>Gateway API</b> (gateway-api.sigs.k8s.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> 2 opções de cada, prós/contras e escolha. Comparar com o NGINX único de hoje.</div>
+</section>
+<section class="slide d0" data-quem="A" data-tempo="2:55 – 3:30">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos<small>banco</small></span><span class="tg tg-on">On-prem<small>driver</small></span><span class="tg tg-cl">Cloud<small>driver</small></span></div>
+  <div><div class="tema">Armazenamento</div><div class="subt">RPO/RTO, banco de dados, driver CSI</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Postgres em container com volume <code>pgdata</code> no mesmo host; sem backup; upgrade major exige dump/restore.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Definir RPO/RTO <span class="y">(ex.: 15 min / 1 h)</span>; decidir onde roda o banco e qual driver de storage replica os dados.</p></div>
+  </div>
+  <div class="body"><div class="grid g4"><div class="card ok"><span class="grp">Decisão 3 · Banco</span><h3>Gerenciado (cloud)</h3><p class="pro">+ menos operação</p><p class="con">– dependência do provedor, custo</p></div><div class="card ok"><span class="grp">Decisão 3 · Banco</span><h3>Operador no cluster (on-prem)</h3><p class="pro">+ portável, mesmo ambiente dev/prod</p><p class="con">– você cuida de backup e upgrade</p></div><div class="card ok"><span class="grp">Decisão 4 · CSI</span><h3>Longhorn (on-prem)</h3><p class="pro">+ controle total, replicação</p><p class="con">– você opera a complexidade</p></div><div class="card ok"><span class="grp">Decisão 4 · CSI</span><h3>Disco gerenciado (cloud)</h3><p class="pro">+ simples, confiável</p><p class="con">– vendor lock-in</p></div></div><p class="sub">Alternativas avaliadas para on-prem: Ceph/Rook e NFS.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Persistent Volumes</b> · <b>Storage Classes</b> (kubernetes.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> dizer o RPO/RTO em voz alta. Explicar que dado preso a um nó não serve para produção.</div>
+</section>
+<section class="slide d0" data-quem="A" data-tempo="3:30 – 3:55">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos<small>versões</small></span><span class="tg tg-on">On-prem<small>nós</small></span><span class="tg tg-cl">Cloud<small>nós</small></span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">estratégia de nós, política de versões, janelas</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Um host; atualizar é editar o <code>.env</code> e rodar <code>docker compose up</code> à mão, sem janela nem calendário.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Definir como os nós são trocados, quais versões do Kubernetes se manter e quem aprova as janelas de manutenção.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card ok"><span class="grp">Decisão 5 · Nós</span><h3>Rolling com cordon + drain (on-prem)</h3><p class="pro">+ sem custo extra de infra</p><p class="con">– mais lento, exige janela</p></div><div class="card ok"><span class="grp">Decisão 5 · Nós</span><h3>Node pools gerenciados (cloud)</h3><p class="pro">+ troca quase instantânea</p><p class="con">– custo de 2 pools por um tempo</p></div></div><ul><li><b>Política de versões:</b> ficar em versões suportadas, com calendário de upgrade</li><li><b>Janelas</b> com responsável, runbook e plano de rollback (usados no Dia 2)</li></ul></div>
+  <div class="foot"><span class="ref">Fontes: <b>Version Skew Policy</b> (kubernetes.io/releases/version-skew-policy)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> esta é a estratégia usada no passo “atualizar workers” do Dia 2.</div>
+</section>
+<section class="slide d0" data-quem="B" data-tempo="3:55 – 4:20">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos<small>SLO e HA</small></span><span class="tg tg-on">On-prem<small>control plane próprio</small></span><span class="tg tg-cl">Cloud<small>control plane do provedor</small></span></div>
+  <div><div class="tema">Disponibilidade</div><div class="subt">SLO, HA do control plane, zonas, taints</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>1 host: 1 NGINX, 1 Postgres e 3 backends. Se o host cai, tudo cai.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Definir o SLO e desenhar a infraestrutura para cumpri-lo, sem ponto único de falha.</p></div>
+  </div>
+  <div class="body"><div class="grid g5"><div class="card"><h3>SLO</h3><p><span class="y">99,9% ≈ 43 min/mês (justificar)</span></p></div><div class="card"><h3>Control plane</h3><p>3 nós, etcd com quórum ímpar (em cloud, do provedor)</p></div><div class="card"><h3>Zonas</h3><p>workers em 2 ou 3 zonas/racks</p></div><div class="card"><h3>Folga N+1</h3><p>perder um nó sem cair; drenar para atualizar</p></div><div class="card"><h3>Taints</h3><p>isolar cargas sensíveis, como o Postgres</p></div></div><p class="sub"><span class="con">Trade-off:</span> mais nós e mais custo; cada “9” a mais custa mais.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Options for HA Topology</b> · <b>Taints and Tolerations</b> (kubernetes.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> tema sem escolha entre opções: apresentar a recomendação e o custo.</div>
+</section>
+<section class="slide d0" data-quem="B" data-tempo="4:20 – 4:50">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Permissões</div><div class="subt">identidade, namespaces, gestão de segredos</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Senha do Postgres em texto no <code>.env</code>; quem acessa o host Docker controla tudo; sem usuários nem papéis.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Identidade por SSO, um namespace por produto, e segredos fora do repositório.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card"><span class="grp">Decisão 6 · Segredos</span><h3>Secret nativo + criptografia em repouso</h3><p class="pro">+ simples</p><p class="con">– sem KMS fica em base64 no etcd</p></div><div class="card ok"><span class="grp">Decisão 6 · Segredos</span><h3>External Secrets + cofre/KMS</h3><p class="pro">+ rotação e auditoria fortes</p><p class="con">– mais uma peça de infra <span class="y">[cofre on-prem?]</span></p></div></div><ul><li><b>OIDC/SSO</b> em vez de usuários e certificados estáticos</li><li><b>Namespace por produto</b> com papéis padronizados; config não sensível em ConfigMap</li></ul></div>
+  <div class="foot"><span class="ref">Fontes: <b>RBAC Good Practices</b> (kubernetes.io/docs/concepts/security/rbac-good-practices)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> opções → prós/contras → escolha. Contrastar com a senha no <code>.env</code> de hoje.</div>
+</section>
+<section class="slide d0" data-quem="B" data-tempo="4:50 – 5:20">
+  <div class="eyebrow"><span class="chip acc">Dia 0</span><span class="tg tg-ambos">Ambos<small>empacotamento</small></span><span class="tg tg-on">On-prem<small>kubeadm</small></span><span class="tg tg-cl">Cloud<small>Terraform</small></span></div>
+  <div><div class="tema">Implantação</div><div class="subt">empacotamento e provisionamento como código</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p><code>docker-compose.yml</code> + <code>.env</code>; build local com <code>up --build</code>; a URL do backend é gravada no build do React.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Um chart-modelo para todos os produtos, cluster criado por código e Git como fonte da verdade.</p></div>
+  </div>
+  <div class="body"><div class="grid g4"><div class="card ok"><span class="grp">Decisão 7 · Empacotamento</span><h3>Helm</h3><p class="pro">+ templating, ecossistema, modelo único</p><p class="con">– Go template confunde</p></div><div class="card"><span class="grp">Decisão 7 · Empacotamento</span><h3>Kustomize</h3><p class="pro">+ nativo, sem “mágica”</p><p class="con">– menos flexível</p></div><div class="card ok"><span class="grp">Decisão 8 · Provisionamento</span><h3>kubeadm (on-prem)</h3><p class="pro">+ controle total</p><p class="con">– mais trabalho manual</p></div><div class="card ok"><span class="grp">Decisão 8 · Provisionamento</span><h3>Terraform + gerenciado (cloud)</h3><p class="pro">+ rápido</p><p class="con">– vendor lock-in</p></div></div><p class="sub">Também: ambientes dev, homologação e produção separados.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Helm Documentation</b> (helm.sh/docs)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> duas decisões; fechar o Dia 0.</div>
+</section>
+<section class="slide cover d1" data-quem="B" data-tempo="5:20 – 5:35">
+  <div class="eyebrow"><span class="chip acc">Neste bloco</span></div>
+  <h1>Dia 1 (instalação)</h1>
+  <p class="lema">“O que você precisa ter preparado para conseguir fazer o deployment.”</p>
+  <ol class="indice"><li><b>Rede · A</b><small>Gateway, cert-manager, default-deny</small></li><li><b>Armazenamento · A</b><small>StorageClass, snapshots, Velero</small></li><li><b>Manutenibilidade · A</b><small>observabilidade, quotas</small></li><li><b>Disponibilidade · B</b><small>probes, requests/limits, PDB, HPA</small></li><li><b>Permissões · B</b><small>RBAC, Pod Security, admissão</small></li><li><b>Implantação · B</b><small>GitOps, CI/CD, tags imutáveis</small></li></ol>
+  <div class="notas"><b>Fala (B):</b> usar a definição do professor para o Dia 1. Tudo vale para ambos.</div>
+</section>
+<section class="slide d1" data-quem="A" data-tempo="5:35 – 6:00">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Rede</div><div class="subt">Gateway, certificados, NetworkPolicy</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>NGINX sem TLS na 8080; o isolamento vem das 2 redes Docker; o upstream é resolvido só uma vez.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Instalar Gateway + cert-manager; recriar o isolamento com NetworkPolicy; só o frontend fica exposto.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>Gateway + cert-manager</h3><p>TLS automático; rota do Guess Game no Gateway compartilhado</p></div><div class="card"><h3>NetworkPolicy default-deny</h3><p>por namespace; liberar só frontend → backend e backend → Postgres</p></div><div class="card"><h3>Só o frontend exposto</h3><p>backend e banco como <code>ClusterIP</code></p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Network Policies</b> (kubernetes.io) · <b>Gateway API</b> (gateway-api.sigs.k8s.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> sem decisão nova. Trade-off: mapear os fluxos de cada produto.</div>
+</section>
+<section class="slide d1" data-quem="A" data-tempo="6:00 – 6:25">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Armazenamento</div><div class="subt">StorageClass, accessMode, snapshots, Velero</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Volume nomeado <code>pgdata</code> no host; sem snapshot e sem backup.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Postgres em StatefulSet com PVC; StorageClass por perfil; snapshots e backup fora do cluster.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>StorageClass por perfil</h3><p><code>WaitForFirstConsumer</code> e <code>Retain</code> para dados críticos</p></div><div class="card"><h3>accessMode correto</h3><p><code>ReadWriteOncePod</code> (estável desde 1.29) para o banco</p></div><div class="card"><h3>Snapshot + Velero</h3><p>VolumeSnapshotClass e backup <b>fora do domínio de falha</b></p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Persistent Volumes</b> · <b>Volume Snapshots</b> (kubernetes.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> dizer que snapshot no mesmo domínio de falha não é backup.</div>
+</section>
+<section class="slide d1" data-quem="A" data-tempo="6:25 – 6:45">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">observabilidade e quotas</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Só healthcheck do container e logs; sem métricas nem alertas.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Observabilidade desde o primeiro deploy e limites de recursos por namespace.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card"><h3>Métricas, logs e alertas</h3><p>Prometheus, Grafana e coleta de logs desde o início</p></div><div class="card"><h3>ResourceQuota + LimitRange</h3><p>um produto não consome o cluster dos outros</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Resource Quotas</b> · <b>Limit Ranges</b> (kubernetes.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> sem métricas não dá para saber se o upgrade do Dia 2 deu certo.</div>
+</section>
+<section class="slide d1" data-quem="B" data-tempo="6:45 – 7:15">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Disponibilidade</div><div class="subt">probes, requests/limits, PDB e escala</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>3 réplicas fixas do backend; só um healthcheck; sem autoescala.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Probes, requests/limits, PDB e HPA no backend; ensaio de falha de nó.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card ok"><span class="grp">Decisão 9 · Escala</span><h3>HPA</h3><p>escala réplicas do backend <span class="y">[faixa, ex.: 2 a 6]</span></p><p class="pro">+ padrão, simples</p><p class="con">– sem nós livres, pods ficam Pending</p></div><div class="card"><span class="grp">Decisão 9 · Escala</span><h3>VPA</h3><p>só em modo recomendação</p><p class="pro">+ ajusta o tamanho certo</p><p class="con">– não combinar com HPA no mesmo metric</p></div></div><ul><li><b>Probes:</b> readiness, liveness e startup; endpoints diferentes para liveness e readiness</li><li><b>PDB</b> e <code>topologySpreadConstraints</code> para sobreviver a drain e queda de zona</li></ul></div>
+  <div class="foot"><span class="ref">Fontes: <b>HPA</b> · <b>VPA</b> · <b>Pod Disruption Budgets</b> (kubernetes.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> citar a doc do VPA sobre não combinar com HPA.</div>
+</section>
+<section class="slide d1" data-quem="B" data-tempo="7:15 – 7:45">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Permissões</div><div class="subt">RBAC, Pod Security, políticas de admissão</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Sem papéis; quem tem acesso ao host Docker faz tudo.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>RBAC com menor privilégio, ServiceAccount por app e regras de admissão obrigatórias.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card"><span class="grp">Decisão 10 · Admissão</span><h3>Kyverno / Gatekeeper</h3><p class="pro">+ maduro (YAML ou Rego)</p><p class="con">– webhook externo, mais latência</p></div><div class="card ok"><span class="grp">Decisão 10 · Admissão</span><h3>ValidatingAdmissionPolicy nativa (CEL)</h3><p class="pro">+ sem webhook, mais rápida</p><p class="con">– CEL menos familiar; conferir o estágio na versão</p></div></div><ul><li>Sem <code>cluster-admin</code> nem wildcards; <b>Pod Security Standards</b> baseline/restricted</li><li>Exemplo: proibir contêiner privilegiado e exigir probes no <code>guess-game</code></li></ul></div>
+  <div class="foot"><span class="ref">Fontes: <b>Pod Security Standards</b> · <b>Admission Policies</b> (kubernetes.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> não citar número de versão sem conferir a doc.</div>
+</section>
+<section class="slide d1" data-quem="B" data-tempo="7:45 – 8:15">
+  <div class="eyebrow"><span class="chip acc">Dia 1</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Implantação</div><div class="subt">GitOps, CI/CD, tags imutáveis</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p><code>docker compose up -d --build</code> rodado à mão na máquina.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Git como fonte da verdade; CI publica imagens com tag fixa; o CD sincroniza o cluster.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card ok"><span class="grp">Decisão 11 · GitOps</span><h3>Argo CD</h3><p>a UI ajuda várias equipes a enxergar o estado</p><p class="pro">+ UI rica, maduro</p><p class="con">– mais recursos para operar</p></div><div class="card"><span class="grp">Decisão 11 · GitOps</span><h3>Flux</h3><p class="pro">+ mais leve, modular</p><p class="con">– sem UI nativa</p></div></div><ul><li>Tags imutáveis, nunca <code>latest</code>; imagens no registry, sem rebuild no deploy</li><li><span class="con">Trade-off:</span> curva de aprendizado e disciplina de não alterar o cluster à mão</li></ul></div>
+  <div class="foot"><span class="ref">Fontes: <b>Argo CD Documentation</b> (argo-cd.readthedocs.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> fechar o Dia 1 e passar para A: “agora o Dia 2, o mais importante”.</div>
+</section>
+<section class="slide cover d2" data-quem="A" data-tempo="8:15 – 8:30">
+  <div class="eyebrow"><span class="chip acc">Neste bloco</span></div>
+  <h1>Dia 2 (manutenção)</h1>
+  <p class="lema">“O que você precisa para que essa estrutura continue funcionando.”</p>
+  <ol class="indice"><li><b>Rede · A</b><small>DNS, certificados, NetworkPolicies, CNI</small></li><li><b>Armazenamento · A</b><small>restore testado, capacidade</small></li><li><b>Manutenibilidade · A</b><small>camadas, upgrade, estratégia de deploy, rollback</small></li><li><b>Disponibilidade · B</b><small>testes de falha, revisão de SLO</small></li><li><b>Permissões · B</b><small>auditoria, rotação de segredos</small></li><li><b>Implantação · B</b><small>promoção por PR, rollback no Git</small></li></ol>
+  <div class="notas"><b>Fala (A):</b> “a coisa mais importante do Kubernetes é como atualizar”. É o bloco com mais tempo (~5 min).</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="8:30 – 8:50">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Rede</div><div class="subt">DNS, certificados, NetworkPolicies, CNI</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Se o NGINX cai o site sai do ar; o upstream guarda IP antigo até reiniciar o web.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Monitorar CoreDNS e validade dos certificados; revisar NetworkPolicies; tratar o CNI como addon.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>DNS e certificados</h3><p>alertar CoreDNS e expiração de TLS antes de virar incidente</p></div><div class="card"><h3>NetworkPolicies</h3><p>revisar a cada novo fluxo entre produtos</p></div><div class="card"><h3>CNI e Gateway</h3><p>atualizar primeiro em homologação; canary via Gateway API</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Network Policies</b> · <b>Gateway API</b></span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> a rede é a camada de addons: se quebra, quebra todos os produtos.</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="8:50 – 9:15">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Armazenamento</div><div class="subt">backup com restore testado e capacidade</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>A troca 16 → 16.4 preservou os 10 jogos, mas não há backup nem restore testado.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Backup do etcd e dos volumes com restore ensaiado; capacidade monitorada; upgrade major com procedimento próprio.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>Restore testado</h3><p>Velero + backup do etcd; ensaiar em homologação periodicamente</p></div><div class="card"><h3>Capacidade</h3><p>alertar uso do PVC e expandir antes de encher</p></div><div class="card"><h3>Upgrade major do Postgres</h3><p>dump/restore ou operador; nunca trocar a tag e esperar</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Operating etcd clusters</b> · <b>Persistent Volumes</b> (kubernetes.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> sem restore testado não se inicia upgrade.</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="9:15 – 10:00">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">atualizar em 4 camadas</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>As 4 versões (Postgres, NGINX, backend, frontend) ficam no <code>.env</code> e são trocadas um componente por vez.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Tratar a atualização por camada, cada uma com risco e rollback próprios.</p></div>
+  </div>
+  <div class="body"><table>
+    <tr><th style="width:14%">Camada</th><th style="width:30%">Exemplos</th><th style="width:28%">Risco principal</th><th>No Guess Game</th></tr>
+    <tr><td><b>1. Cluster</b></td><td>control plane, kubelet</td><td>incompatibilidade, APIs removidas</td><td>nova</td></tr>
+    <tr><td><b>2. Addons</b></td><td>CNI, CSI, Gateway, CoreDNS, cert-manager</td><td>quebra rede ou volumes de todos</td><td>nova (era o NGINX)</td></tr>
+    <tr><td><b>3. Aplicações</b></td><td>frontend e backend (tags)</td><td>regressão de funcionalidade</td><td>backend e frontend</td></tr>
+    <tr><td><b>4. Dados</b></td><td>Postgres, formato entre majors</td><td>perda <b>irreversível</b></td><td><code>postgres:16</code> → <code>16.4</code></td></tr></table></div>
+  <div class="foot"><span class="ref">Fontes: <b>Operating etcd clusters</b> (kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> é o coração do trabalho. Voltar ao slide “Guess Game depois”.</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="10:00 – 10:50">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span><span class="tg tg-on">On-prem<small>opera o control plane</small></span><span class="tg tg-cl">Cloud<small>provedor opera</small></span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">sequência de um upgrade de cluster</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Postgres 16 → 16.4: <code>pull</code> + <code>up -d</code> recriou só o db; o backend ficou com erro 500 até <code>restart</code>.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Sequência de 8 passos; readiness probe e PDB evitam derrubar o serviço no meio.</p></div>
+  </div>
+  <div class="body"><div class="grid g4"><div class="card"><h3>1 · Preparar</h3><p>notas de versão, APIs obsoletas, compatibilidade dos addons</p></div><div class="card"><h3>2 · Proteger</h3><p>backup do etcd e volumes, restore testado, janela anunciada</p></div><div class="card"><h3>3 · Testar</h3><p>dev e homologação primeiro</p></div><div class="card"><h3>4 · Control plane</h3><p>antes dos workers (<code>kubeadm upgrade</code> ou provedor)</p></div><div class="card"><h3>5 · Workers</h3><p><code>cordon</code> + <code>drain</code>, um por vez, respeitando PDB</p></div><div class="card"><h3>6 · Addons</h3><p>na ordem recomendada por cada projeto</p></div><div class="card"><h3>7 · Validar</h3><p>métricas, alertas, testes de fumaça, SLO</p></div><div class="card"><h3>8 · Registrar</h3><p>o que deu errado e o que muda na próxima vez</p></div></div><p class="big" style="font-size:clamp(18px,2.2vw,32px);font-weight:700">Regra de versão: <b>uma versão menor por vez</b>, sem pular.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Version Skew Policy</b> (kubernetes.io/releases/version-skew-policy)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> não dizer números de skew de cabeça; mostrar a tabela da doc.</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="10:50 – 11:50">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">estratégia de atualização de aplicação</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p><code>up -d --build</code> recria o container: o mesmo efeito de um <b>Recreate</b> (para e sobe).</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Rolling como padrão e Canary nos produtos críticos, via Gateway API.</p></div>
+  </div>
+  <div class="body"><div class="grid g4"><div class="card"><span class="grp">Decisão 12</span><h3>Recreate</h3><p>para tudo e sobe a nova</p><p class="pro">+ simples</p><p class="con">– downtime</p></div><div class="card ok"><span class="grp">Decisão 12</span><h3>Rolling update</h3><p>troca pods até ficarem Ready</p><p class="pro">+ sem downtime, nativo</p><p class="con">– duas versões convivem</p></div><div class="card"><span class="grp">Decisão 12</span><h3>Blue/Green</h3><p>sobe ao lado e troca o tráfego</p><p class="pro">+ rollback instantâneo</p><p class="con">– dobra recursos</p></div><div class="card ok"><span class="grp">Decisão 12</span><h3>Canary</h3><p>fatia do tráfego (ex.: 90/10) via Gateway API</p><p class="pro">+ risco mínimo</p><p class="con">– exige roteamento e métricas</p></div></div><p class="sub">Blue/Green só quando o rollback instantâneo justificar o custo dobrado. Canary depende da Gateway API escolhida no Dia 0.</p></div>
+  <div class="foot"><span class="ref">Fontes: <b>Gateway API</b> (gateway-api.sigs.k8s.io) · <b>Deployments</b> (kubernetes.io)</span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> decisão central do trabalho. Demonstração de rollout no máximo 1–2 min.</div>
+</section>
+<section class="slide d2" data-quem="A" data-tempo="11:50 – 12:25">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Manutenibilidade</div><div class="subt">rollback por camada e padronização</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Para voltar: trocar a versão no <code>.env</code> e subir de novo (testado no Postgres). Dado não volta.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Plano de rollback por camada e um modelo único para todos os produtos.</p></div>
+  </div>
+  <div class="body"><div class="grid g2"><div class="card"><h3>Rollback por camada</h3><ul><li><b>Aplicação:</b> <code>rollout undo</code> ou <code>git revert</code></li><li><b>Addons:</b> voltar a versão do chart, testada antes</li><li><b>Cluster:</b> normalmente <b>não volta</b>: backup do etcd e recriação do código</li><li><b>Dados:</b> <b>não voltam</b>: restore testado antes do upgrade</li></ul></div><div class="card"><h3>Padronização</h3><ul><li>Chart-modelo que cada produto personaliza</li><li>Probes, labels e políticas exigidas por admissão</li><li>Calendário de upgrade comunicado e ambiente de teste</li><li>Owner por produto e componente</li></ul></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Helm Documentation</b> · <b>Argo CD Documentation</b></span><span>Fala: A</span></div>
+  <div class="notas"><b>Fala (A):</b> fechar o bloco da pessoa A e passar para B.</div>
+</section>
+<section class="slide d2" data-quem="B" data-tempo="12:25 – 12:50">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Disponibilidade</div><div class="subt">testes de falha, revisão de SLO, alertas</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Os testes de falha foram feitos à mão (5 casos) e mostraram que nem tudo volta sozinho.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Testes de falha periódicos e controlados; capacidade e SLO revistos; alertas por sintoma.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>Testes de falha</h3><p>derrubar pod, nó e zona, primeiro em homologação; ex.: matar um pod do backend e ver o ReplicaSet recriar</p></div><div class="card"><h3>Capacidade e SLO</h3><p>revisão periódica com os números reais</p></div><div class="card"><h3>Alertas por sintoma</h3><p>erro e latência, não só CPU</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Pod Disruption Budgets</b> (kubernetes.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> 3 blocos curtos, sem ler o slide.</div>
+</section>
+<section class="slide d2" data-quem="B" data-tempo="12:50 – 13:15">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Permissões</div><div class="subt">auditoria, rotação de segredos, imagens</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>A senha só muda editando o <code>.env</code> e recriando os containers.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Auditar RBAC, rotacionar segredos pelo cofre e fixar imagens por digest.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>Auditar RBAC</h3><p>audit logs ligados; revogar acesso de quem saiu</p></div><div class="card"><h3>Rotacionar</h3><p>senha do Postgres e certificados pelo cofre, sem editar YAML</p></div><div class="card"><h3>Imagens</h3><p>escanear e preferir <b>digest SHA</b> à tag</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>RBAC Good Practices</b> (kubernetes.io)</span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> citar um exemplo concreto do Guess Game.</div>
+</section>
+<section class="slide d2" data-quem="B" data-tempo="13:15 – 13:40">
+  <div class="eyebrow"><span class="chip acc">Dia 2</span><span class="tg tg-ambos">Ambos</span></div>
+  <div><div class="tema">Implantação</div><div class="subt">promoção por pull request, rollback no Git, catálogo</div></div>
+  <div class="hm">
+    <div class="box"><span class="lbl">Hoje · Guess Game (Docker Compose)</span><p>Atualizar é editar o <code>.env</code> e rodar o comando à mão; ninguém registra quem mudou o quê.</p></div>
+    <div class="arrow">→</div>
+    <div class="box novo"><span class="lbl">Mudança necessária · Kubernetes</span><p>Nova versão é um pull request; o Argo CD sincroniza; reverter é <code>git revert</code>.</p></div>
+  </div>
+  <div class="body"><div class="grid g3"><div class="card"><h3>Promover por PR</h3><p>dev → homologação → produção alterando a tag no Git</p></div><div class="card"><h3>Rollback</h3><p><code>git revert</code> e o GitOps volta o cluster</p></div><div class="card"><h3>Catálogo e owners</h3><p>versões em uso por produto; limpar recursos órfãos</p></div></div></div>
+  <div class="foot"><span class="ref">Fontes: <b>Argo CD Documentation</b> · <b>Helm Documentation</b></span><span>Fala: B</span></div>
+  <div class="notas"><b>Fala (B):</b> fechar o Dia 2.</div>
+</section>
+<section class="slide g" data-quem="B" data-tempo="13:40 – 14:30">
+  <div class="eyebrow"><span class="chip acc">Conclusão</span></div>
+  <div><div class="tema">Se só pudéssemos fazer 3 coisas</div><div class="subt">no Guess Game e em qualquer produto da plataforma</div></div>
+  <div class="grid g3">
+    <div class="card"><span class="num">1</span><h3>Backup com restore testado</h3><p>Dados e etcd. Sem isso, nenhum upgrade é seguro.</p></div>
+    <div class="card"><span class="num">2</span><h3>Atualizar em camadas, uma versão por vez</h3><p>Ensaio em homologação e rollback definido por camada.</p></div>
+    <div class="card"><span class="num">3</span><h3>Padronizar e automatizar</h3><p>Chart-modelo, GitOps, admissão e <code>default-deny</code>.</p></div>
+  </div>
+  <p class="sub">12 decisões: CNI · Entrada · Banco · CSI · Nós · Segredos · Empacotamento · Provisionamento · Escala · Admissão · GitOps · <b>Estratégia de deploy</b></p>
+  <div class="notas"><b>Fala (B):</b> citar 2 ou 3 referências e passar para o slide de fontes.</div>
+</section>
+<section class="slide g" data-quem="B" data-tempo="14:30 – 15:00">
+  <div class="eyebrow"><span class="chip acc">Referências verificáveis</span></div>
+  <div><div class="tema">Fontes</div><div class="subt">acesso em <span class="y">dd/mm/2026</span></div></div>
+  <div class="grid g2">
+    <ul>
+      <li>Kubernetes. <b>Network Policies</b>: kubernetes.io/docs/concepts/services-networking/network-policies</li>
+      <li><b>Gateway API</b>: gateway-api.sigs.k8s.io</li>
+      <li>Kubernetes. <b>Persistent Volumes</b> · <b>Storage Classes</b> · <b>Volume Snapshots</b></li>
+      <li>Kubernetes. <b>Operating etcd clusters</b></li>
+      <li>Kubernetes. <b>Options for HA Topology</b> · <b>Taints and Tolerations</b></li>
+    </ul>
+    <ul>
+      <li>Kubernetes. <b>Pod Disruption Budgets</b> · <b>HPA</b> · <b>VPA</b></li>
+      <li>Kubernetes. <b>RBAC Good Practices</b> · <b>Pod Security Standards</b> · <b>Admission Policies</b></li>
+      <li>Kubernetes. <b>Version Skew Policy</b>: kubernetes.io/releases/version-skew-policy</li>
+      <li><b>Helm</b>: helm.sh/docs · <b>Argo CD</b>: argo-cd.readthedocs.io</li>
+      <li>Projeto de origem: README de trabalho-docker-guess-game (Unidade I)</li>
+    </ul>
+  </div>
+  <div class="notas"><b>Fala (B):</b> agradecer e encerrar; destacar 4 ou 5 fontes.</div>
+</section>
+</main>
+<script>
+(function(){
+  const deck=document.getElementById('deck'), prog=document.getElementById('prog');
+  const slides=[...deck.querySelectorAll('.slide')];
+  slides.forEach((s,i)=>{
+    const quem=s.dataset.quem||'', tempo=s.dataset.tempo||'';
+    const existente=s.querySelector('.foot');
+    if(existente){ existente.insertAdjacentHTML('beforeend',`<span>${i+1}/${slides.length} · ${tempo}</span>`); }
+    else{ const f=document.createElement('div'); f.className='foot'; f.innerHTML=`<span>${quem?'Fala: '+quem:''}</span><span>${i+1}/${slides.length} · ${tempo}</span>`; s.appendChild(f); }
+  });
+  const idx=()=>Math.round(deck.scrollLeft/window.innerWidth);
+  const go=n=>deck.scrollTo({left:Math.max(0,Math.min(slides.length-1,n))*window.innerWidth});
+  const upd=()=>{prog.style.width=((idx()+1)/slides.length*100)+'%'};
+  deck.addEventListener('scroll',upd); upd();
+  deck.addEventListener('wheel',e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault(); if(!deck._lock){deck._lock=1;go(idx()+(e.deltaY>0?1:-1));setTimeout(()=>deck._lock=0,450);} } },{passive:false});
+  addEventListener('keydown',e=>{
+    const k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();go(idx()+1)}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(idx()-1)}
+    else if(k==='Home')go(0); else if(k==='End')go(slides.length-1);
+    else if(k==='h'||k==='H')document.body.classList.toggle('rec');
+    else if(k==='n'||k==='N')document.body.classList.toggle('mostrar-notas');
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  });
+  addEventListener('resize',()=>go(idx()));
+})();
+</script>
+</body>
+</html>
