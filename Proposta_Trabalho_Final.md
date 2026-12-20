@@ -76,18 +76,33 @@ Data: _(preencher - data de entrega, meta 23/12/2026)_
 
 # 1. Introdução e Premissas
 
-Este trabalho parte de um cenário comum em infraestrutura: uma única plataforma Kubernetes
-compartilhada por várias equipes, cada uma dona de um produto diferente. O objetivo não é
-desenhar o cluster de um produto específico, e sim reunir boas práticas que valham para
-qualquer um deles - usando o Guess Game (Atividade 2) como exemplo prático recorrente, já que
-ele foi implementado de verdade tanto em Docker Compose quanto em Kubernetes (k3d) ao longo da
-disciplina, e serve de referência concreta para ilustrar cada recomendação.
+Toda organização que opera mais de um produto chega, cedo ou tarde, à mesma pergunta: vale a
+pena cada equipe manter seu próprio cluster Kubernetes, ou faz mais sentido compartilhar uma
+única plataforma entre todos os produtos? Este trabalho parte da segunda opção - um cenário onde
+várias equipes dividem a mesma infraestrutura - porque é o cenário mais comum na prática, e
+também o mais exigente: qualquer decisão de design passa a afetar não um produto, mas todos ao
+mesmo tempo.
 
-O documento segue a divisão proposta em aula: **Dia 0** (decisões de design, antes de existir
-cluster), **Dia 1** (o que se instala na primeira subida) e **Dia 2** (o que mantém o cluster
-vivo e atualizado depois). Cada um dos 6 temas obrigatórios - Rede, Armazenamento,
-Disponibilidade, Permissões, Implantação e Manutenibilidade - aparece nas três fases, sempre
-indicando se a recomendação vale para on-premises, para nuvem, ou para os dois.
+O documento segue essa mesma lógica em três momentos: no **Dia 0** ainda não existe cluster -
+são as decisões de design que, uma vez tomadas, são caras de reverter depois. No **Dia 1**, o
+cluster nasce: é o que efetivamente se instala na primeira subida. No **Dia 2**, o cluster já
+está vivo e em produção: é sobre mantê-lo saudável e atualizado ao longo do tempo, sem quebrar o
+que já funciona. Vamos apresentar seis temas obrigatórios - Rede, Armazenamento, Disponibilidade,
+Permissões, Implantação e Manutenibilidade - atravessando essas três fases, sempre deixando claro
+quando uma recomendação vale só para ambiente próprio (on-premises), só para nuvem, ou para os
+dois.
+
+Para que essas recomendações não ficassem no abstrato, usamos o Guess Game como exemplo prático
+ao longo do texto - a aplicação que acompanhou a disciplina desde a Unidade 1, primeiro
+containerizada com Docker Compose, depois reimplementada em Kubernetes. Por já ter sido colocada
+pra rodar de verdade nos dois mundos, ela ilustra cada boa prática de forma concreta, em vez de
+ficar só na teoria.
+
+Por fim, assumimos uma meta de disponibilidade de 99,9% ao mês (cerca de 43 minutos de
+indisponibilidade tolerada) como ponto de partida comum entre os produtos dessa plataforma - não
+um número fixo, mas uma referência que cada equipe pode ajustar conforme a criticidade real do
+que ela roda, e que serve, ao longo do documento, para justificar escolhas técnicas como
+quantidade de réplicas e folga de capacidade.
 
 | Premissa | Valor adotado |
 |---|---|
