@@ -154,10 +154,17 @@ cada camada só avança depois que a anterior foi validada.
 # 4. Dia 0 — Design
 
 ## 4.1 Rede
-*(responsável: Pessoa A)*
+*(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: CIDRs, CNI, estratégia de entrada)_
+A rede de um cluster compartilhado por vários produtos parte de um planejamento que não existe
+num Compose de host único: os CIDRs de pods e services (blocos de IP internos do cluster)
+precisam ser definidos sem sobrepor a rede já usada pela empresa, porque corrigir isso depois de
+o cluster existir costuma exigir recriá-lo do zero. O CNI assume o papel que hoje é das duas
+redes Docker e do NGINX: isola o tráfego entre produtos via NetworkPolicy e decide como os pods
+se enxergam. Na entrada, o ponto único de hoje - um NGINX fazendo proxy e balanceamento ao mesmo
+tempo - dá lugar a uma camada de entrada dedicada e compartilhada entre todos os produtos da
+plataforma.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -167,17 +174,30 @@ _(preencher: CIDRs, CNI, estratégia de entrada)_
 | Entrada | Ingress | simples, maduro | só HTTP/HTTPS, annotations não-portáveis |
 | Entrada | Gateway API | multi-protocolo, portátil, GA desde 1.28 [1] | exige instalar CRDs próprias |
 
+**Escolha da dupla**: Calico para o CNI - maduro e com NetworkPolicy forte, suficiente para o
+modelo default-deny adotado no Dia 1 (seção 5.1), sem a curva de aprendizado extra do eBPF do
+Cilium neste momento. Gateway API para a entrada - substitui o NGINX único de hoje por uma camada
+padronizada entre fornecedores, multi-protocolo, que já habilita o canary usado no Dia 2.
+
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: _(preencher)_
+**Exemplo no Guess Game**: no laboratório de Kubernetes (Unidade 2), o NGINX deixou de apontar
+para containers fixos (`backend1`, `backend2`) e passou a apontar para o Service
+`guess-game-backend`, que o CNI e o kube-proxy resolvem e balanceiam entre quantas réplicas o HPA
+mantiver no momento - a entrada passa de um proxy configurado à mão para uma camada de rede
+nativa do cluster.
 
 **Referências**: [1], [2]
 
 ## 4.2 Armazenamento
-*(responsável: Pessoa A)*
+*(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: classificação de dados, onde roda o banco, driver de storage)_
+Armazenamento numa plataforma multi-produto começa pela classificação do dado: quanto tempo de
+perda é aceitável (RPO) e quanto tempo de indisponibilidade para restaurar (RTO) - só depois
+dessas duas respostas faz sentido escolher onde o banco roda e qual driver replica os dados. Isso
+substitui o volume local único que o Postgres usa hoje no Compose, sem backup e sem replicação,
+onde um upgrade major só funciona via dump e restore manual.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -187,10 +207,18 @@ _(preencher: classificação de dados, onde roda o banco, driver de storage)_
 | Driver CSI | Ceph/Rook/Longhorn/NFS (on-prem) | controle total | você opera a complexidade |
 | Driver CSI | Disco gerenciado (cloud) | simples, confiável | vendor lock-in |
 
+**Escolha da dupla**: não é uma escolha única - o ambiente decide. Em on-premises, operador no
+cluster + Longhorn como driver CSI (controle total, replicação entre nós, sem depender de um
+provedor externo). Em cloud, banco gerenciado + disco gerenciado (menos operação, ao custo do
+vendor lock-in).
+
 **Vale para**: ambos (banco) / on-prem ou cloud (driver)
 
-**Exemplo no Guess Game**: Postgres com StatefulSet+PVC; no laboratório usa `local-path` do k3s,
-que só serve para estudo _(preencher: completar o raciocínio)_
+**Exemplo no Guess Game**: o Postgres roda com StatefulSet (controller que dá identidade e
+armazenamento estável a cada réplica, diferente de um Deployment comum) + PVC; no laboratório usa
+o `local-path` do k3s, que só serve para estudo, pois amarra o dado a um único nó, sem tolerância
+a falha. Em produção, esse mesmo PVC precisaria de uma StorageClass com driver replicado (Longhorn
+on-prem ou disco gerenciado em cloud) e de um RPO/RTO definido antes de qualquer upgrade do banco.
 
 **Referências**: [3], [4]
 
@@ -285,10 +313,15 @@ templates
 **Referências**: [8]
 
 ## 4.6 Manutenibilidade
-*(responsável: Pessoa A)*
+*(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: política de versões, janelas de manutenção, estratégia de nós)_
+Manter um cluster compartilhado por vários produtos exige decidir, antes de ele existir, como os
+nós são substituídos - um de cada vez, com `cordon` (bloqueia novos pods no nó) e `drain` (retira
+com cuidado os pods que já estavam lá), ou por troca de um node pool (grupo de nós gerenciado como
+unidade) inteiro - quais versões do Kubernetes a plataforma se compromete a manter, e quem aprova
+e comunica as janelas de manutenção. Nada disso existe hoje, onde atualizar é editar o `.env` e
+rodar o comando na hora que der.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -296,23 +329,32 @@ _(preencher: política de versões, janelas de manutenção, estratégia de nós
 | Estratégia de nós | Rolling drain/imutáveis (on-prem) | sem custo extra de infra | mais lento, janela de manutenção |
 | Estratégia de nós | Node pools gerenciados (cloud) | troca quase instantânea | custo de 2 pools temporário |
 
+**Escolha da dupla**: não é uma escolha única - o ambiente decide. On-premises usa rolling
+drain/imutáveis (`cordon` + `drain`, sem custo extra de infraestrutura, ao custo de ser mais lento
+e exigir janela). Em cloud, node pools gerenciados (troca quase instantânea de versão, ao custo de
+manter dois pools por um tempo).
+
 **Vale para**: ambos (versões/janelas) / on-prem ou cloud (nós)
+
+**Exemplo no Guess Game**: no laboratório não existe "estratégia de nós" - é um host só. Mas o
+princípio de janela e sequência já aparece na prática: foi o mesmo cuidado documentado ao
+atualizar o Postgres de 16 para 16.4 no Trabalho de Kubernetes (Unidade 2), onde a ordem da
+operação importou tanto quanto importaria num cluster de produção.
 
 **Referências**: [9]
 
 ## 4.7 Tomada de Decisões — Dia 0
-*(preencher junto - cada linha pertence a quem decidiu, ver Passo 9 do roteiro)*
 
-| Decisão | Escolha da dupla | Por quê (preencher) |
+| Decisão | Escolha da dupla | Por quê |
 |---|---|---|
-| CNI | _(preencher - Pessoa A)_ | |
-| Entrada | _(preencher - Pessoa A)_ | |
-| Banco de dados | _(preencher - Pessoa A)_ | |
-| Driver de storage | _(preencher - Pessoa A)_ | |
+| CNI | Calico | Maduro e com NetworkPolicy forte, suficiente para o modelo default-deny do Dia 1, sem a curva de aprendizado extra do eBPF do Cilium neste momento (ver 4.1) |
+| Entrada | Gateway API | Padronizada entre fornecedores, multi-protocolo e já habilita o canary usado no Dia 2 (ver 4.1) |
+| Banco de dados | Operador no cluster (on-prem) + gerenciado (cloud) | Não é uma escolha única - o ambiente decide; em on-prem o controle total compensa a operação extra, em cloud a praticidade compensa o custo/dependência (ver 4.2) |
+| Driver de storage | Longhorn (on-prem) + disco gerenciado (cloud) | Mesma lógica do banco: controle e replicação on-prem, simplicidade em cloud (ver 4.2) |
 | Segredos | External Secrets Operator + cofre/KMS (Vault on-prem, KMS gerenciado em cloud) | Centraliza rotação e auditoria para todos os produtos da plataforma; o cluster nunca guarda a fonte da verdade do segredo (ver 4.4) |
 | Empacotamento | Helm | Ecossistema maduro de charts e consistência com o que já foi usado no laboratório prático da disciplina (ver 4.5) |
 | Provisionamento | kubeadm/Kubespray (on-prem) + Terraform/gerenciado (cloud) | Não é uma escolha única - o ambiente de cada produto decide qual caminho se aplica (ver 4.5) |
-| Estratégia de nós | _(preencher - Pessoa A)_ | |
+| Estratégia de nós | Rolling drain/imutáveis (on-prem) + node pools gerenciados (cloud) | Não é uma escolha única - em on-prem evita custo extra de infra, em cloud evita o tempo de uma janela de manutenção (ver 4.6) |
 
 ---
 
