@@ -98,6 +98,10 @@ containerizada com Docker Compose, depois reimplementada em Kubernetes. Por já 
 pra rodar de verdade nos dois mundos, ela ilustra cada boa prática de forma concreta, em vez de
 ficar só na teoria.
 
+Cada tema, em cada uma das três fases, traz um quadro **antes e depois**. O "antes" é o que foi
+feito de fato com Docker Compose na Unidade I. O "depois" é como a aplicação fica na estrutura
+proposta, e não um relato do que já foi implantado.
+
 Por fim, assumimos uma meta de disponibilidade de 99,9% ao mês (cerca de 43 minutos de
 indisponibilidade tolerada) como ponto de partida comum entre os produtos dessa plataforma - não
 um número fixo, mas uma referência que cada equipe pode ajustar conforme a criticidade real do
@@ -146,7 +150,7 @@ cada camada só avança depois que a anterior foi validada.
 | Armazenamento | RPO/RTO, banco, CSI | StorageClass, accessMode | restore testado, capacidade |
 | Disponibilidade | SLO, HA, taints | réplicas, probes, escala | testes de falha, revisão SLO |
 | Permissões | identidade, segredos | RBAC, admissão | auditoria, rotação |
-| Implantação | empacotamento, IaC | GitOps, CI/CD | promoção por PR, rollback |
+| Implantação | empacotamento, IaC | instalação do cluster, GitOps, CI/CD | promoção por PR, rollback |
 | Manutenibilidade | versões, nós | observabilidade, quotas | **plano de atualização** |
 
 ---
@@ -156,15 +160,18 @@ cada camada só avança depois que a anterior foi validada.
 ## 4.1 Rede
 *(responsável: Pessoa B)*
 
+> **Pergunta:** Como o tráfego entra e quem pode falar com quem?
+> **Recomendação:** Gateway API na entrada e Calico com NetworkPolicy, porque isolam os produtos e permitem canary.
+
 **Conceito**
 A rede de um cluster compartilhado por vários produtos parte de um planejamento que não existe
 num Compose de host único: os CIDRs de pods e services (blocos de IP internos do cluster)
 precisam ser definidos sem sobrepor a rede já usada pela empresa, porque corrigir isso depois de
-o cluster existir costuma exigir recriá-lo do zero. O CNI assume o papel que hoje é das duas
-redes Docker e do NGINX: isola o tráfego entre produtos via NetworkPolicy e decide como os pods
-se enxergam. Na entrada, o ponto único de hoje - um NGINX fazendo proxy e balanceamento ao mesmo
-tempo - dá lugar a uma camada de entrada dedicada e compartilhada entre todos os produtos da
-plataforma.
+o cluster existir costuma exigir recriá-lo do zero. O CNI, junto com as NetworkPolicies,
+assume o papel que hoje é das duas redes Docker: decide como os pods se enxergam e isola o tráfego
+entre produtos. Na entrada, o ponto único de hoje - um NGINX fazendo proxy e balanceamento ao
+mesmo tempo - dá lugar a uma camada de entrada dedicada (Gateway API), compartilhada entre todos
+os produtos da plataforma.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -172,25 +179,31 @@ plataforma.
 | CNI | Calico | maduro, NetworkPolicy forte | sem eBPF nativo |
 | CNI | Cilium | eBPF, observabilidade L3-L7 | curva de aprendizado maior |
 | Entrada | Ingress | simples, maduro | só HTTP/HTTPS, annotations não-portáveis |
-| Entrada | Gateway API | multi-protocolo, portátil, GA desde 1.28 [1] | exige instalar CRDs próprias |
+| Entrada | Gateway API | multi-protocolo, portátil, GA desde 1.28 [2] | exige instalar CRDs próprias; `TCPRoute` e `UDPRoute` ainda experimentais |
 
 **Escolha da dupla**: Calico para o CNI - maduro e com NetworkPolicy forte, suficiente para o
 modelo default-deny adotado no Dia 1 (seção 5.1), sem a curva de aprendizado extra do eBPF do
-Cilium neste momento. Gateway API para a entrada - substitui o NGINX único de hoje por uma camada
-padronizada entre fornecedores, multi-protocolo, que já habilita o canary usado no Dia 2.
+Cilium neste momento. Gateway API para a entrada, com o NGINX Gateway Fabric como implementação [32] -
+substitui o NGINX único de hoje por uma camada padronizada entre fornecedores, que já habilita o
+canary usado no Dia 2. Hoje o ganho multi-protocolo vale para HTTP, HTTPS, TLS e gRPC; `TCPRoute`
+e `UDPRoute` ainda são experimentais.
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: no laboratório de Kubernetes (Unidade 2), o NGINX deixou de apontar
-para containers fixos (`backend1`, `backend2`) e passou a apontar para o Service
-`guess-game-backend`, que o CNI e o kube-proxy resolvem e balanceiam entre quantas réplicas o HPA
-mantiver no momento - a entrada passa de um proxy configurado à mão para uma camada de rede
-nativa do cluster.
+**Guess Game — antes e depois**
 
-**Referências**: [1], [2]
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Duas redes Docker (`frontend-net`, `backend-net`) | CIDRs de pods e services planejados; CNI Calico com NetworkPolicy |
+| Um NGINX único faz proxy e balanceamento; só a porta 8080 é publicada | Gateway API compartilhada; Services distribuem o tráfego entre os Pods |
+
+**Referências**: [1], [2], [32]
 
 ## 4.2 Armazenamento
 *(responsável: Pessoa B)*
+
+> **Pergunta:** Quanto dado se pode perder e onde o banco roda?
+> **Recomendação:** Define-se RPO/RTO primeiro; operador com Longhorn on-prem e banco gerenciado em cloud.
 
 **Conceito**
 Armazenamento numa plataforma multi-produto começa pela classificação do dado: quanto tempo de
@@ -214,16 +227,19 @@ vendor lock-in).
 
 **Vale para**: ambos (banco) / on-prem ou cloud (driver)
 
-**Exemplo no Guess Game**: o Postgres roda com StatefulSet (controller que dá identidade e
-armazenamento estável a cada réplica, diferente de um Deployment comum) + PVC; no laboratório usa
-o `local-path` do k3s, que só serve para estudo, pois amarra o dado a um único nó, sem tolerância
-a falha. Em produção, esse mesmo PVC precisaria de uma StorageClass com driver replicado (Longhorn
-on-prem ou disco gerenciado em cloud) e de um RPO/RTO definido antes de qualquer upgrade do banco.
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Postgres com volume `pgdata` no próprio host, sem backup | RPO/RTO definidos; StatefulSet com volume CSI replicado (on-prem) ou banco gerenciado (cloud) |
 
 **Referências**: [3], [4]
 
 ## 4.3 Disponibilidade
 *(responsável: Pessoa B)*
+
+> **Pergunta:** O que continua no ar se um nó ou uma zona cair?
+> **Recomendação:** Três nós de control plane, workers em 2 ou 3 zonas e folga de um nó, para cumprir o SLO.
 
 **Conceito**
 Disponibilidade começa antes de existir cluster: define-se o SLO desejado (quanto o produto
@@ -238,15 +254,19 @@ que um pod comum seja agendado ali por engano.
 **Vale para**: ambos (SLO/HA) / on-prem e cloud (topologia de zonas; em nuvem o control plane
 costuma já vir gerenciado, mas os workers ainda precisam ser espalhados por zona)
 
-**Exemplo no Guess Game**: o laboratório da Atividade 2 (Kubernetes/k3d) já expõe esse
-raciocínio em miniatura - o backend roda com HPA entre 2 e 6 réplicas justamente para absorver
-variação de carga sem depender de um único pod, o mesmo princípio por trás de planejar
-capacidade com folga num cluster de produção
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Um único host com 1 NGINX, 3 backends e 1 Postgres: se o host cai, tudo cai | SLO de 99,9%; control plane com 3 nós, workers em 2 ou 3 zonas e folga de um nó |
 
 **Referências**: [5], [14], [17]
 
 ## 4.4 Permissões
 *(responsável: Pessoa B)*
+
+> **Pergunta:** Quem acessa o cluster e onde ficam os segredos?
+> **Recomendação:** SSO, um namespace por produto e segredos num cofre, para revogar e rotacionar em um só lugar.
 
 **Conceito**
 A autenticação deve passar por OIDC/SSO corporativo, nunca por usuários e certificados estáticos
@@ -259,28 +279,35 @@ Misturar os dois dentro de um Secret só por comodidade dificulta a auditoria de
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
 |---|---|---|---|
-| Segredos | Secret nativo + criptografia | simples, sem infra adicional | por padrão fica só em base64 no etcd; precisa de criptografia em repouso (KMS) pra não ser texto plano de fato |
-| Segredos | Vault / External Secrets / KMS | rotação e auditoria fortes | mais uma peça de infra pra manter e operar |
+| Segredos | Secret nativo + criptografia | simples, sem infra adicional | por padrão fica só em base64 no etcd; precisa de criptografia em repouso configurada (de preferência com KMS) pra não ser texto plano de fato |
+| Segredos | External Secrets + cofre de segredos | rotação e auditoria fortes | mais uma peça de infra pra manter e operar |
 
-**Escolha da dupla**: External Secrets Operator sincronizando segredos de um cofre/KMS externo
-para dentro de Secrets nativos do cluster - em cloud, o KMS gerenciado do provedor; em on-premises,
+**Escolha da dupla**: External Secrets Operator sincronizando segredos de um cofre externo
+para dentro de Secrets nativos do cluster - em cloud, o cofre gerenciado do provedor (por exemplo,
+AWS Secrets Manager); em on-premises,
 um cofre próprio (por exemplo, HashiCorp Vault). O cluster nunca guarda a fonte da verdade do
 segredo, só uma cópia sincronizada, o que dá rotação e auditoria centralizadas para todos os
 produtos da plataforma, sem depender de disciplina manual de cada equipe.
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: no laboratório (Unidade 2, Kubernetes) a senha do Postgres está num
-Kubernetes Secret, e a configuração não sensível do NGINX (o `default.conf` que aponta pro
-Service do backend) está num ConfigMap separado - exatamente a separação que esta recomendação
-pede. O Secret foi criado manualmente e guardado em texto simples, o que é aceitável só porque é
-um laboratório de estudo; em produção ele viria do External Secrets Operator, sincronizado a
-partir do cofre/KMS, nunca escrito à mão.
+Namespaces isolam nomes, permissões e quotas, mas **não** isolam o tráfego de rede nem a
+descoberta de serviços: o isolamento de rede exige NetworkPolicy. ConfigMap não oferece nenhuma
+proteção, e base64 em Secret é codificação, não criptografia.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Senha do Postgres em texto no `.env`; quem acessa o host controla tudo | Identidade por SSO, namespace `guess-game` e segredo vindo de um cofre via External Secrets |
 
 **Referências**: [7], [13], [19]
 
 ## 4.5 Implantação
 *(responsável: Pessoa B)*
+
+> **Pergunta:** Como criar o cluster e empacotar os produtos do mesmo jeito?
+> **Recomendação:** Cluster como código e Helm, porque o ambiente fica repetível e auditável.
 
 **Conceito**
 Com vários produtos na mesma plataforma, cada um não pode virar um caso especial: padroniza-se o
@@ -305,15 +332,22 @@ gerenciado - o ambiente é que decide, não uma preferência da dupla.
 
 **Vale para**: ambos (empacotamento) / on-prem ou cloud (provisionamento)
 
-**Exemplo no Guess Game**: no laboratório de Kubernetes (Unidade 2), a aplicação foi empacotada
-como um Helm Chart próprio em `/k8s/helm/guess-game`, com `values.yaml` parametrizando tags de
-imagem, réplicas e limites de recursos - trocar uma versão é só mudar um valor, sem editar os
-templates
+Os manifestos são declarativos (descrevem o estado desejado), e a API do Kubernetes pode ser
+estendida com CRDs, como as usadas pela Gateway API.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| `docker-compose.yml` e `.env`, com build local das imagens | Chart Helm padronizado, cluster criado como código e Git como fonte da verdade |
 
 **Referências**: [8]
 
 ## 4.6 Manutenibilidade
 *(responsável: Pessoa B)*
+
+> **Pergunta:** Como trocar nós e versões sem improviso?
+> **Recomendação:** Versões suportadas, janelas com responsável e cordon/drain ou node pools.
 
 **Conceito**
 Manter um cluster compartilhado por vários produtos exige decidir, antes de ele existir, como os
@@ -331,27 +365,28 @@ rodar o comando na hora que der.
 
 **Escolha da dupla**: não é uma escolha única - o ambiente decide. On-premises usa rolling
 drain/imutáveis (`cordon` + `drain`, sem custo extra de infraestrutura, ao custo de ser mais lento
-e exigir janela). Em cloud, node pools gerenciados (troca quase instantânea de versão, ao custo de
+e exigir janela) [27]. Em cloud, node pools gerenciados (troca quase instantânea de versão, ao custo de
 manter dois pools por um tempo).
 
 **Vale para**: ambos (versões/janelas) / on-prem ou cloud (nós)
 
-**Exemplo no Guess Game**: no laboratório não existe "estratégia de nós" - é um host só. Mas o
-princípio de janela e sequência já aparece na prática: foi o mesmo cuidado documentado ao
-atualizar o Postgres de 16 para 16.4 no Trabalho de Kubernetes (Unidade 2), onde a ordem da
-operação importou tanto quanto importaria num cluster de produção.
+**Guess Game — antes e depois**
 
-**Referências**: [9]
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Atualizar é editar o `.env` e rodar o comando, sem calendário | Política de versões, janelas com responsável e troca de nós com `cordon`/`drain` ou node pools |
+
+**Referências**: [9], [27]
 
 ## 4.7 Tomada de Decisões — Dia 0
 
 | Decisão | Escolha da dupla | Por quê |
 |---|---|---|
 | CNI | Calico | Maduro e com NetworkPolicy forte, suficiente para o modelo default-deny do Dia 1, sem a curva de aprendizado extra do eBPF do Cilium neste momento (ver 4.1) |
-| Entrada | Gateway API | Padronizada entre fornecedores, multi-protocolo e já habilita o canary usado no Dia 2 (ver 4.1) |
+| Entrada | Gateway API | Padronizada entre fornecedores, implementada com NGINX Gateway Fabric, e já habilita o canary usado no Dia 2 (ver 4.1) |
 | Banco de dados | Operador no cluster (on-prem) + gerenciado (cloud) | Não é uma escolha única - o ambiente decide; em on-prem o controle total compensa a operação extra, em cloud a praticidade compensa o custo/dependência (ver 4.2) |
 | Driver de storage | Longhorn (on-prem) + disco gerenciado (cloud) | Mesma lógica do banco: controle e replicação on-prem, simplicidade em cloud (ver 4.2) |
-| Segredos | External Secrets Operator + cofre/KMS (Vault on-prem, KMS gerenciado em cloud) | Centraliza rotação e auditoria para todos os produtos da plataforma; o cluster nunca guarda a fonte da verdade do segredo (ver 4.4) |
+| Segredos | External Secrets Operator + cofre de segredos (Vault on-prem, cofre gerenciado em cloud) | Centraliza rotação e auditoria para todos os produtos da plataforma; o cluster nunca guarda a fonte da verdade do segredo (ver 4.4) |
 | Empacotamento | Helm | Ecossistema maduro de charts e consistência com o que já foi usado no laboratório prático da disciplina (ver 4.5) |
 | Provisionamento | kubeadm/Kubespray (on-prem) + Terraform/gerenciado (cloud) | Não é uma escolha única - o ambiente de cada produto decide qual caminho se aplica (ver 4.5) |
 | Estratégia de nós | Rolling drain/imutáveis (on-prem) + node pools gerenciados (cloud) | Não é uma escolha única - em on-prem evita custo extra de infra, em cloud evita o tempo de uma janela de manutenção (ver 4.6) |
@@ -363,55 +398,96 @@ operação importou tanto quanto importaria num cluster de produção.
 ## 5.1 Rede
 *(responsável: Pessoa A)*
 
-**Conceito**: Ingress Controller/Gateway + cert-manager instalados; NetworkPolicy `default-deny`
-por namespace; apenas frontend exposto (backend/banco como ClusterIP)
+> **Pergunta:** O que precisa estar de pé para expor a aplicação com segurança?
+> **Recomendação:** Gateway, TLS automático e default-deny, liberando só os fluxos necessários.
+
+**Conceito**: instalar o Gateway (NGINX Gateway Fabric) e o cert-manager para TLS automático;
+aplicar NetworkPolicy `default-deny` por namespace e liberar só os fluxos necessários
+(frontend → backend → Postgres, além do DNS); manter backend e banco como ClusterIP. O trade-off é
+o trabalho de mapear os fluxos de cada produto. O acesso ao API Server fica restrito por firewall
+ou VPN, e o acesso ao etcd, somente autenticado [31].
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: só o Service do frontend é NodePort
+Cada aplicação é acessada por um Service, resolvido pelo nome no CoreDNS. As políticas cobrem
+**Ingress e Egress**: uma conexão só acontece se a saída da origem e a entrada do destino
+estiverem liberadas.
 
-**Referências**: [1], [2]
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| NGINX sem TLS na 8080; isolamento pelas duas redes Docker | Gateway com TLS do cert-manager; `default-deny` liberando só Gateway → frontend → backend → Postgres e o DNS |
+
+**Referências**: [1], [2], [31], [32]
 
 ## 5.2 Armazenamento
 *(responsável: Pessoa A)*
 
-**Conceito**: StorageClasses por perfil, `WaitForFirstConsumer`, `reclaimPolicy: Retain`;
+> **Pergunta:** Onde o dado fica e como é protegido?
+> **Recomendação:** Em volume CSI, com backup fora do cluster, porque snapshot no mesmo local não basta.
+
+**Conceito**: StorageClasses por perfil; `WaitForFirstConsumer` cria o volume na zona do Pod, e
+`reclaimPolicy: Retain` evita apagar o disco junto com o PVC (ao custo de limpeza manual);
 `accessMode` certo por carga (incluindo `ReadWriteOncePod`, estável desde 1.29 [3]); driver CSI,
-VolumeSnapshotClass, Velero
+VolumeSnapshotClass e Velero. Snapshot no mesmo domínio de falha não é backup: a cópia precisa
+sair do cluster.
 
 **Vale para**: ambos
 
-**Referências**: [3], [4], [10]
+Os drivers *in-tree* foram depreciados, por isso o armazenamento é sempre instalado como driver
+CSI. Volumes efêmeros (`emptyDir`) servem apenas para dados descartáveis.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Volume nomeado `pgdata`, sem snapshot nem cópia externa | StorageClass, PVC `ReadWriteOncePod`, VolumeSnapshotClass e Velero com cópia fora do cluster |
+
+**Referências**: [3], [4], [10], [22]
 
 ## 5.3 Disponibilidade
 *(responsável: Pessoa B)*
 
-**Conceito**: réplicas >1, probes (readiness/liveness/**startup**), `requests/limits`; PDB +
-`topologySpreadConstraints`; HPA e/ou VPA (cuidado ao combinar no mesmo metric [6])
+> **Pergunta:** Como o cluster sabe que a aplicação está saudável e precisa crescer?
+> **Recomendação:** Probes, requests/limits, PDB e HPA.
+
+**Conceito**: réplicas >1; `requests/limits`; `startupProbe`, readiness e liveness, sem usar o
+mesmo endpoint para liveness e readiness; PDB e `topologySpreadConstraints` para sobreviver a
+`drain` e queda de zona; HPA para réplicas. Em cloud, o Cluster Autoscaler adiciona nós quando há
+Pods pendentes por falta de recursos [30]; em on-premises, a folga de capacidade é reservada antes.
 
 **Opções e trade-offs**
-| Decisão | Opção | Nota |
-|---|---|---|
-| Escala | HPA | escala réplicas |
-| Escala | VPA | redimensiona o próprio Pod; não combinar com HPA no mesmo metric |
+| Decisão | Opção | Prós | Contras |
+|---|---|---|---|
+| Escala | HPA | escala réplicas, simples de operar | sem nós livres, os Pods ficam Pending |
+| Escala | VPA | ajusta `requests/limits` do Pod | não combinar com HPA na mesma métrica |
 
-**Escolha da dupla**: HPA como padrão (escala por réplicas, mais simples de operar e de prever
-capacidade). VPA fica reservado para cargas que não escalam bem horizontalmente (ex. um único
-processo que não pode ser replicado) - e nunca combinado com o HPA no mesmo recurso.
+**Escolha da dupla**: HPA como padrão, por ser mais simples de operar e de prever capacidade. O VPA
+fica em modo recomendação, para ajustar `requests/limits` sem conflitar com o HPA.
 
-**Vale para**: ambos
+**Vale para**: ambos (Cluster Autoscaler: cloud)
 
-**Exemplo no Guess Game**: o backend roda com HPA configurado entre 2 e 6 réplicas, alvo de 50%
-de uso de CPU - testado com carga real no laboratório (Unidade 2), escalando de 2 para 3 réplicas
-em poucos segundos quando a CPU passou do alvo
+Na instalação, o control plane sobe com 3 nós e etcd com quórum (consenso RAFT), e o
+metrics-server é instalado, pois o HPA depende dele. Estourar o limite de CPU causa *throttle*;
+estourar o de memória encerra o container, e a falta de memória no nó causa *eviction*.
 
-**Referências**: [5], [6], [16]
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| 3 réplicas fixas do backend e um healthcheck | HPA de 2 a 6 réplicas, três probes, `requests/limits`, PDB e spread entre zonas |
+
+**Referências**: [5], [6], [15], [16], [30]
 
 ## 5.4 Permissões
 *(responsável: Pessoa B)*
 
-**Conceito**: RBAC com menor privilégio, ServiceAccount dedicada, Pod Security Standards +
-admissão
+> **Pergunta:** O que cada pessoa e cada Pod pode fazer?
+> **Recomendação:** Só o necessário: RBAC, ServiceAccount própria e regras de admissão.
+
+**Conceito**: RBAC com menor privilégio (sem `cluster-admin` nem wildcards), ServiceAccount
+dedicada por aplicação, Pod Security Standards e políticas de admissão
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -426,16 +502,27 @@ complexa do que CEL expressa com conforto, ou que já tenham esse webhook maduro
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: nenhuma política de admissão foi configurada no laboratório (fora do
-escopo da atividade prática) - mas o RBAC mínimo e o isolamento Secret/ConfigMap já aplicados lá
-(ver 4.4) são a base sobre a qual uma política de admissão atuaria em produção
+Pessoas autenticam por OIDC; certificados x509 ficam para os componentes e para acesso de
+emergência. O token da ServiceAccount é desativado quando a aplicação não usa a API. O acesso ao
+kubelet exige autenticação e autorização, e a configuração é validada com o CIS Benchmark ou o
+kube-hunter [20].
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Sem usuários, papéis ou regras de admissão | RBAC por namespace, ServiceAccount por aplicação, Pod Security Standards e políticas de admissão |
 
 **Referências**: [7], [11], [18]
 
 ## 5.5 Implantação
 *(responsável: Pessoa B)*
 
-**Conceito**: GitOps, registry de imagens, tags imutáveis, pipeline CI/CD
+> **Pergunta:** Como uma versão chega ao cluster?
+> **Recomendação:** Pelo Git: a CI publica a imagem e o Argo CD sincroniza.
+
+**Conceito**: GitOps com o Git como fonte da verdade; pipeline de CI que constrói, escaneia e
+publica as imagens num registry com acesso controlado; tags imutáveis, nunca `latest`
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -449,28 +536,45 @@ custo extra de recursos frente ao Flux.
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: nenhum GitOps foi configurado no laboratório prático (fora do escopo),
-mas a exigência de que as imagens já estejam publicadas no Docker Hub, sem precisar de rebuild,
-segue o mesmo princípio: o que roda no cluster é uma versão imutável e rastreável, não um build
-feito na hora
+A instalação segue uma ordem: (1) criar o cluster como código, com kubeadm/Kubespray (on-prem)
+ou Terraform (cloud); (2) instalar o CNI; (3) o driver CSI; (4) Gateway e cert-manager;
+(5) metrics-server e observabilidade; (6) External Secrets e Argo CD; (7) as aplicações, por Helm,
+a partir de um registry privado.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| `docker compose up -d --build` rodado à mão na máquina | CI publica imagens com tag imutável; o Argo CD sincroniza o cluster a partir do Git |
 
 **Referências**: [8], [12], [23]
 
 ## 5.6 Manutenibilidade
 *(responsável: Pessoa A)*
 
-**Conceito**: observabilidade desde o início (métricas/logs/alertas), ResourceQuota/LimitRange
+> **Pergunta:** Como saber se está tudo bem e quem consome o quê?
+> **Recomendação:** Métricas, logs, alertas e quotas desde o primeiro deploy.
+
+**Conceito**: observabilidade desde o primeiro deploy (métricas, logs e alertas), porque sem ela
+não há como saber se uma atualização deu certo; ResourceQuota e LimitRange por namespace, para um
+produto não consumir o cluster dos outros. O trade-off é operar a própria pilha de observabilidade
+e calibrar os limites de cada produto.
 
 **Vale para**: ambos
 
-**Referências**: [9]
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Apenas healthcheck e logs dos containers | Métricas, logs e alertas; ResourceQuota e LimitRange no namespace |
+
+**Referências**: [28], [29]
 
 ## 5.7 Tomada de Decisões — Dia 1
-*(preencher junto - cada linha pertence a quem decidiu, ver Passo 9 do roteiro)*
 
-| Decisão | Escolha da dupla | Por quê (preencher) |
+| Decisão | Escolha da dupla | Por quê |
 |---|---|---|
-| Escala (HPA/VPA) | HPA como padrão | Mais simples de operar e prever capacidade; VPA só para cargas que não escalam horizontalmente (ver 5.3) |
+| Escala (HPA/VPA) | HPA como padrão | Mais simples de operar e prever capacidade; VPA só em modo recomendação (ver 5.3) |
 | Admissão | ValidatingAdmissionPolicy/MutatingAdmissionPolicy nativas (CEL) | Elimina webhook externo e a latência que ele adiciona (ver 5.4) |
 | GitOps | Argo CD | UI própria ajuda cada equipe a acompanhar seu produto sem depender de CLI (ver 5.5) |
 
@@ -481,55 +585,118 @@ feito na hora
 ## 6.1 Rede
 *(responsável: Pessoa A)*
 
-**Conceito**: monitorar DNS/certificados, revisar NetworkPolicies, atualizar CNI; usar o *traffic
-splitting* nativo da Gateway API como mecanismo de canary (ver 6.6)
+> **Pergunta:** Como perceber falhas de rede antes do usuário?
+> **Recomendação:** Alertas de DNS e certificados e revisão das NetworkPolicies.
+
+**Conceito**: alertar erros de DNS (CoreDNS) e expiração de certificados antes de virarem
+incidente; revisar NetworkPolicies a cada novo fluxo; atualizar CNI e Gateway primeiro em
+homologação, porque uma falha neles afeta todos os produtos; usar o *traffic splitting* nativo da
+Gateway API como mecanismo de canary (ver 6.6)
+
+**Vale para**: ambos
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| O upstream do NGINX guarda o IP antigo até o `web` ser reiniciado | O Service dá um endereço estável; alertas de DNS e de certificado; NetworkPolicies revisadas |
 
 **Referências**: [1], [2]
 
 ## 6.2 Armazenamento
 *(responsável: Pessoa A)*
 
-**Conceito**: backup do etcd e volumes com **restore testado**; monitorar capacidade; upgrades
-*major* de banco com procedimento próprio
+> **Pergunta:** O backup realmente restaura?
+> **Recomendação:** Só se for testado: restore ensaiado antes de qualquer upgrade.
 
-**Referências**: [3], [4], [10]
+**Conceito**: backup do etcd e dos volumes com **restore testado** periodicamente em homologação;
+monitorar capacidade e expandir o PVC antes de encher; upgrades *major* de banco com procedimento
+próprio (dump/restore ou operador). Testar o restore consome tempo e ambiente, mas é o que valida
+o RPO/RTO.
+
+**Vale para**: ambos (backup do etcd: on-prem; em cloud o provedor cuida do control plane)
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| A troca do Postgres 16 → 16.4 preservou os dados, mas não há backup nem restore testado | Restore ensaiado antes de qualquer upgrade; capacidade do PVC monitorada |
+
+**Referências**: [3], [4], [10], [22]
 
 ## 6.3 Disponibilidade
 *(responsável: Pessoa B)*
+
+> **Pergunta:** A alta disponibilidade funciona de verdade?
+> **Recomendação:** Provando com testes de falha e acompanhando erro e latência.
 
 **Conceito**: testes de falha controlados (derrubar pod, nó, zona) para provar que a HA existe de
 verdade, sempre primeiro em homologação; revisão periódica de SLOs e capacidade; alertas baseados
 no sintoma que o usuário sente (erro, latência), não só em uso de recurso
 
-**Exemplo no Guess Game**: o laboratório reproduziu esse teste de verdade - matar um Pod do
-backend e do Postgres propositalmente mostrou o self-healing do Kubernetes recriando o Pod
-sozinho, e matar o container por estouro de memória (OOM) mostrou a diferença entre *throttle*
-de CPU (desempenho degradado) e *OOM kill* de memória (container morre), citada na tabela de 5.3
+**Vale para**: ambos
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Testes de falha manuais mostraram que nem tudo volta sozinho | Testes periódicos de queda de Pod, nó e zona; alertas por erro e latência |
 
 **Referências**: [5]
 
 ## 6.4 Permissões
 *(responsável: Pessoa B)*
 
-**Conceito**: auditoria periódica de RBAC (permissões acumulam com o tempo, revogar acesso de
-quem saiu da equipe), rotação de segredos/certificados, e preferir pin de imagem por **digest
+> **Pergunta:** Os acessos e segredos de hoje ainda fazem sentido?
+> **Recomendação:** Auditoria de RBAC, rotação de segredos e imagens escaneadas.
+
+**Conceito**: auditoria periódica de RBAC com audit logs (permissões acumulam com o tempo, revogar
+acesso de quem saiu da equipe), rotação de segredos/certificados, escaneamento contínuo das imagens
+e, ao corrigir uma vulnerabilidade, rebuild e novo deploy; preferir pin de imagem por **digest
 SHA** em vez de só tag semântica, já que uma tag pode ser sobrescrita e um digest é imutável por
 definição
+
+**Vale para**: ambos
+
+Certificados do cluster expiram e precisam de rotina de renovação.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| A senha só muda editando o `.env` e recriando os containers | Rotação pelo cofre, auditoria de RBAC e imagens escaneadas e fixadas por digest |
 
 **Referências**: [7], [20], [21]
 
 ## 6.5 Implantação
 *(responsável: Pessoa B)*
 
+> **Pergunta:** Como promover e desfazer uma mudança?
+> **Recomendação:** Promoção por pull request e rollback com git revert.
+
 **Conceito**: promoção de versão entre ambientes por pull request, nunca por alteração manual no
 cluster; rollback rastreável por `git revert`; manter catálogo de versões e um responsável (owner)
 por produto e por componente da plataforma, para saber rapidamente de quem é o quê quando algo
 quebra
 
-**Referências**: [8]
+**Vale para**: ambos
+
+O Helm mantém o histórico de cada release; com GitOps, o rollback é feito revertendo o commit,
+para o Git continuar sendo a fonte da verdade.
+
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Ninguém registra quem mudou o quê | Nova versão por pull request; rollback por `git revert` |
+
+**Referências**: [8], [12]
 
 ## 6.6 Manutenibilidade — o plano de atualização (seção mais forte do documento)
 *(responsável: Pessoa A)*
+
+> **Pergunta:** Como atualizar sem derrubar o serviço?
+> **Recomendação:** Por camadas, uma versão por vez, com rolling update e rollback definido.
 
 **As 4 camadas**
 
@@ -541,7 +708,7 @@ quebra
 | Dados | perda/corrupção irreversível |
 
 **Sequência**: preparar → proteger (backup) → testar fora de produção → control plane → workers
-(cordon/drain) → addons → validar → registrar. Regra de version skew: uma versão menor por vez [9].
+(cordon/drain [27]) → addons → validar → registrar. Regra de version skew: uma versão menor por vez [9].
 
 **Opções e trade-offs - Estratégia de deploy (★ a decisão principal do trabalho)**
 
@@ -554,16 +721,23 @@ quebra
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: rolling update do backend, `rollout undo` para rollback
+**Escolha da dupla**: Rolling update como padrão, por não ter downtime e ser nativo; Canary via
+Gateway API nos produtos críticos. Blue/Green só quando o rollback instantâneo justificar o custo
+dobrado.
 
-**Referências**: [1], [9]
+**Guess Game — antes e depois**
+
+| Antes (Docker Compose) | Depois (Kubernetes, nesta proposta) |
+|---|---|
+| Componentes atualizados um a um no `.env`; o backend precisou de `restart` após o banco | Upgrade em 4 camadas, rolling update por padrão e canary nos produtos críticos |
+
+**Referências**: [1], [2], [9], [27]
 
 ## 6.7 Tomada de Decisões — Dia 2
-*(preencher junto - cada linha pertence a quem decidiu, ver Passo 9 do roteiro)*
 
-| Decisão | Escolha da dupla | Por quê (preencher) |
+| Decisão | Escolha da dupla | Por quê |
 |---|---|---|
-| **Estratégia de deploy (★)** | _(preencher)_ | _(se escolherem Canary, confirmar que o Dia 0/Rede escolheu Gateway API)_ |
+| **Estratégia de deploy (★)** | Rolling como padrão; Canary nos produtos críticos | Rolling não tem downtime e é nativo; Canary reduz o impacto de uma versão ruim e usa a Gateway API escolhida no Dia 0 (ver 6.6) |
 
 ---
 
@@ -582,8 +756,8 @@ HPA conforme a demanda (5.3) e o Postgres com seu próprio volume persistente e 
 Helm Chart (4.5); as decisões "de plataforma" (CNI, controle de acesso, ciclo de atualização)
 são compartilhadas com todos os outros produtos e não são dele para escolher.
 
-É também o exemplo mais concreto do ponto central deste documento: o mesmo bug de reconexão ao
-banco encontrado nos dois laboratórios (o backend não reabre sozinho a conexão após o Postgres
+É também o exemplo mais concreto do ponto central deste documento: o bug de reconexão ao
+banco encontrado no laboratório de Docker Compose (o backend não reabre sozinho a conexão após o Postgres
 reiniciar) é exatamente o tipo de coisa que um plano de atualização bem feito (6.6) precisa
 antecipar - não corrigindo o código da aplicação, mas sabendo, antes de atualizar o banco, que o
 backend também vai precisar de um reinício controlado depois.
@@ -594,16 +768,13 @@ backend também vai precisar de um reinício controlado depois.
 
 Se só pudéssemos fazer 3 coisas desta lista inteira, seriam, em ordem:
 
-1. **Ter um plano de atualização em camadas, com backup testado antes de precisar dele** (6.6) -
-   foi a própria recomendação do professor ("a coisa mais importante do Kubernetes é como
-   atualizar"), e um backup que nunca foi restaurado não é um backup de verdade.
-2. **Probes corretas desde o Dia 1** - `startupProbe` separada de liveness/readiness, e
-   `requests/limits` definidos em todo Pod (5.3). Sem isso, nem o HPA funciona direito, nem o
-   cluster sabe quando um Pod está de fato saudável - é a base sobre a qual tudo mais (escala,
-   atualização sem downtime, isolamento de recursos) depende.
-3. **Git como única fonte da verdade, com tags de imagem imutáveis** (4.5/5.5) - sem isso, não
-   existe rollback confiável, nem auditoria de quem mudou o quê, nem forma de saber com certeza o
-   que está rodando em produção agora.
+1. **Backup com restore testado**, de dados e etcd (6.2) - um backup que nunca foi restaurado não
+   é um backup de verdade, e sem ele nenhum upgrade é seguro.
+2. **Atualizar em camadas, uma versão por vez** (6.6), com ensaio em homologação e rollback
+   definido por camada - foi a própria recomendação do professor ("a coisa mais importante do
+   Kubernetes é como atualizar").
+3. **Padronizar e automatizar** (4.5, 5.1, 5.4 e 5.5): chart-modelo, GitOps com tags imutáveis,
+   políticas de admissão e `default-deny`.
 
 As outras recomendações deste documento continuam valendo, mas estas três sustentam todas as
 demais: sem elas, mesmo um cluster bem desenhado em Rede, Armazenamento e Permissões fica frágil
@@ -696,6 +867,24 @@ conferir cada uma antes de citar, ver aquele arquivo para notas de verificação
     Acesso em: dd/mm/2026.
 [26] BURNS, B.; BEDA, J.; HIGHTOWER, K.; EVENSON, L. Kubernetes: Up and Running. O'Reilly
     Media (citar edição e ano da cópia consultada pela dupla).
+[27] THE KUBERNETES AUTHORS. Safely Drain a Node. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    Acesso em: dd/mm/2026.
+[28] THE KUBERNETES AUTHORS. Resource Quotas. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+    Acesso em: dd/mm/2026.
+[29] THE KUBERNETES AUTHORS. Limit Ranges. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/policy/limit-range/
+    Acesso em: dd/mm/2026.
+[30] THE KUBERNETES AUTHORS. Node Autoscaling. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
+    Acesso em: dd/mm/2026.
+[31] THE KUBERNETES AUTHORS. Securing a Cluster. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    Acesso em: dd/mm/2026.
+[32] F5 NGINX. NGINX Gateway Fabric Documentation.
+    Disponível em: https://docs.nginx.com/nginx-gateway-fabric/
+    Acesso em: dd/mm/2026.
 ```
 
 ---
