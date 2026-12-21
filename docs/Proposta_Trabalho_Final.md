@@ -76,23 +76,65 @@ Data: _(preencher - data de entrega, meta 23/12/2026)_
 
 # 1. Introdução e Premissas
 
-_(preencher, ~meia página, baseado no Passo 1 do roteiro)_
+Toda organização que opera mais de um produto chega, cedo ou tarde, à mesma pergunta: vale a
+pena cada equipe manter seu próprio cluster Kubernetes, ou faz mais sentido compartilhar uma
+única plataforma entre todos os produtos? Este trabalho parte da segunda opção - um cenário onde
+várias equipes dividem a mesma infraestrutura - porque é o cenário mais comum na prática, e
+também o mais exigente: qualquer decisão de design passa a afetar não um produto, mas todos ao
+mesmo tempo.
+
+O documento segue essa mesma lógica em três momentos: no **Dia 0** ainda não existe cluster -
+são as decisões de design que, uma vez tomadas, são caras de reverter depois. No **Dia 1**, o
+cluster nasce: é o que efetivamente se instala na primeira subida. No **Dia 2**, o cluster já
+está vivo e em produção: é sobre mantê-lo saudável e atualizado ao longo do tempo, sem quebrar o
+que já funciona. Vamos apresentar seis temas obrigatórios - Rede, Armazenamento, Disponibilidade,
+Permissões, Implantação e Manutenibilidade - atravessando essas três fases, sempre deixando claro
+quando uma recomendação vale só para ambiente próprio (on-premises), só para nuvem, ou para os
+dois.
+
+Para que essas recomendações não ficassem no abstrato, usamos o Guess Game como exemplo prático
+ao longo do texto - a aplicação que acompanhou a disciplina desde a Unidade 1, primeiro
+containerizada com Docker Compose, depois reimplementada em Kubernetes. Por já ter sido colocada
+pra rodar de verdade nos dois mundos, ela ilustra cada boa prática de forma concreta, em vez de
+ficar só na teoria.
+
+Por fim, assumimos uma meta de disponibilidade de 99,9% ao mês (cerca de 43 minutos de
+indisponibilidade tolerada) como ponto de partida comum entre os produtos dessa plataforma - não
+um número fixo, mas uma referência que cada equipe pode ajustar conforme a criticidade real do
+que ela roda, e que serve, ao longo do documento, para justificar escolhas técnicas como
+quantidade de réplicas e folga de capacidade.
 
 | Premissa | Valor adotado |
 |---|---|
 | Quem usa o cluster | organização com vários produtos/equipes (o Guess Game é um deles) |
 | Tipo de ambiente | on-premises e cloud, cada recomendação marcada |
 | Ambientes | desenvolvimento, homologação, produção |
-| Criticidade | _(preencher: SLO de produção, ex. 99,9%, e por quê)_ |
+| Criticidade | 99,9% de disponibilidade mensal em produção (~43 min de indisponibilidade tolerada por mês) como ponto de partida comum a vários produtos; cada equipe pode apertar ou afrouxar esse número para o seu próprio serviço - o valor serve para guiar decisões técnicas (réplicas, folga de capacidade), não é um alvo absoluto |
 | Caso ilustrativo | Guess Game: frontend React/NGINX, backend Flask, Postgres (Atividade 2) |
 
 ---
 
 # 2. Arquitetura de Referência
 
-_(inserir aqui a imagem do desenho do Passo 2 do roteiro, ou descrever em texto: entrada, control
-plane HA, workers multi-zona, namespaces por produto, plataforma compartilhada, ciclo de
-atualização)_
+_(inserir aqui a imagem do desenho do Passo 2 do roteiro, se houver uma; o texto abaixo descreve
+a mesma arquitetura e pode acompanhar a imagem ou substituí-la)_
+
+Na entrada, o tráfego externo passa por um Ingress Controller ou Gateway API (Dia 0/Rede),
+que direciona cada requisição para o Service correto - um por produto. O control plane roda em
+3 nós (quórum ímpar do etcd) para tolerar a perda de um nó sem indisponibilidade; em nuvem essa
+camada costuma já vir gerenciada pelo provedor. Os workers ficam espalhados em pelo menos 2 ou 3
+zonas/racks, para que a perda de uma zona não derrube o cluster inteiro.
+
+Cada produto - o Guess Game é um deles - vive isolado no seu próprio namespace, com RBAC,
+`ResourceQuota` e `NetworkPolicy` próprios, mas compartilhando a mesma plataforma: o mesmo CNI,
+o mesmo driver de armazenamento, o mesmo conjunto de observabilidade (métricas, logs, alertas) e
+o mesmo pipeline de GitOps. É essa camada compartilhada que concentra o risco: um erro nela afeta
+todos os produtos ao mesmo tempo, enquanto um erro num produto fica contido ao seu namespace.
+
+O ciclo de atualização (detalhado na seção 6.6) percorre essa mesma arquitetura de fora para
+dentro: primeiro o control plane, depois os workers (um de cada vez, com `cordon`/`drain`),
+depois os addons compartilhados (CNI, CSI, ingress), e só então as aplicações de cada produto -
+cada camada só avança depois que a anterior foi validada.
 
 ---
 
@@ -156,49 +198,89 @@ que só serve para estudo _(preencher: completar o raciocínio)_
 *(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: SLOs, HA do control plane, capacidade com folga, taints/tolerations)_
+Disponibilidade começa antes de existir cluster: define-se o SLO desejado (quanto o produto
+pode ficar fora do ar) e deriva-se o design a partir dele - cada "9" extra custa mais caro, então
+o número precisa ser explícito, não assumido. O control plane roda em 3 nós (quórum ímpar do
+etcd) e os workers ficam espalhados em pelo menos 2 ou 3 zonas/racks, para que perder um nó ou
+uma zona não derrube o cluster. A capacidade é planejada com folga, justamente para absorver essa
+perda - inclusive durante uma manutenção planejada, que é quando "sobrar nó" realmente importa.
+Taints e tolerations isolam cargas sensíveis (como um banco de dados) em nós dedicados, evitando
+que um pod comum seja agendado ali por engano.
 
-**Vale para**: ambos (SLO/HA) / on-prem+cloud (topologia)
+**Vale para**: ambos (SLO/HA) / on-prem e cloud (topologia de zonas; em nuvem o control plane
+costuma já vir gerenciado, mas os workers ainda precisam ser espalhados por zona)
 
-**Exemplo no Guess Game**: _(preencher)_
+**Exemplo no Guess Game**: o laboratório da Atividade 2 (Kubernetes/k3d) já expõe esse
+raciocínio em miniatura - o backend roda com HPA entre 2 e 6 réplicas justamente para absorver
+variação de carga sem depender de um único pod, o mesmo princípio por trás de planejar
+capacidade com folga num cluster de produção
 
-**Referências**: [5], [6]
+**Referências**: [5], [14], [17]
 
 ## 4.4 Permissões
 *(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: modelo de identidade, tenancy, gestão de segredos, ConfigMap para config não-sensível)_
+A autenticação deve passar por OIDC/SSO corporativo, nunca por usuários e certificados estáticos
+espalhados - isso centraliza a entrada e a saída de pessoas da organização. O modelo de tenancy
+adotado é um namespace por produto/equipe, com papéis padronizados entre eles (o Guess Game vive
+no seu próprio namespace, isolado dos demais produtos). Para configuração, a regra é simples:
+tudo que não é sensível vai em **ConfigMap**; qualquer credencial ou chave vai em **Secret**.
+Misturar os dois dentro de um Secret só por comodidade dificulta a auditoria depois.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
 |---|---|---|---|
-| Segredos | Secret nativo + criptografia | simples | criptografia em repouso não é padrão sem KMS |
-| Segredos | Vault / External Secrets / KMS | rotação e auditoria fortes | mais peça de infra pra manter |
+| Segredos | Secret nativo + criptografia | simples, sem infra adicional | por padrão fica só em base64 no etcd; precisa de criptografia em repouso (KMS) pra não ser texto plano de fato |
+| Segredos | Vault / External Secrets / KMS | rotação e auditoria fortes | mais uma peça de infra pra manter e operar |
+
+**Escolha da dupla**: External Secrets Operator sincronizando segredos de um cofre/KMS externo
+para dentro de Secrets nativos do cluster - em cloud, o KMS gerenciado do provedor; em on-premises,
+um cofre próprio (por exemplo, HashiCorp Vault). O cluster nunca guarda a fonte da verdade do
+segredo, só uma cópia sincronizada, o que dá rotação e auditoria centralizadas para todos os
+produtos da plataforma, sem depender de disciplina manual de cada equipe.
 
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: senha do banco está em YAML no laboratório - didático, não produção
+**Exemplo no Guess Game**: no laboratório (Unidade 2, Kubernetes) a senha do Postgres está num
+Kubernetes Secret, e a configuração não sensível do NGINX (o `default.conf` que aponta pro
+Service do backend) está num ConfigMap separado - exatamente a separação que esta recomendação
+pede. O Secret foi criado manualmente e guardado em texto simples, o que é aceitável só porque é
+um laboratório de estudo; em produção ele viria do External Secrets Operator, sincronizado a
+partir do cofre/KMS, nunca escrito à mão.
 
-**Referências**: [7]
+**Referências**: [7], [13], [19]
 
 ## 4.5 Implantação
 *(responsável: Pessoa B)*
 
 **Conceito**
-_(preencher: padronização de empacotamento, provisionamento como código, Git como fonte da verdade)_
+Com vários produtos na mesma plataforma, cada um não pode virar um caso especial: padroniza-se o
+empacotamento (um só formato de chart/manifesto, convenções de labels, estrutura de repositório
+comum), e o próprio cluster é provisionado como código, nunca configurado manualmente à mão. O Git
+é a fonte da verdade única - o estado real do cluster é o que está commitado, com ambientes de
+dev, homologação e produção claramente separados, para permitir auditoria e rollback confiável.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
 |---|---|---|---|
-| Empacotamento | Helm | templating, ecossistema de charts | sintaxe Go template pode confundir |
-| Empacotamento | Kustomize | nativo no kubectl, sem "mágica" | menos flexível pra parametrizar |
-| Provisionamento | kubeadm/Kubespray (on-prem) | controle total | mais trabalho manual |
-| Provisionamento | Terraform + gerenciado (cloud) | rápido | vendor lock-in |
+| Empacotamento | Helm | templating, ecossistema de charts prontos | sintaxe Go template pode confundir quem não conhece |
+| Empacotamento | Kustomize | nativo no kubectl, sem "mágica" de template | menos flexível pra parametrizar entre ambientes |
+| Provisionamento | kubeadm/Kubespray (on-prem) | controle total da infraestrutura | mais trabalho manual de manter |
+| Provisionamento | Terraform + serviço gerenciado (cloud) | cluster pronto rapidamente | vendor lock-in no provedor |
+
+**Escolha da dupla**: Helm para o empacotamento - além do ecossistema de charts prontos, é
+exatamente o que já usamos no laboratório prático (ver exemplo abaixo), o que mantém consistência
+entre o que foi estudado e o que está sendo recomendado aqui. Para provisionamento, a recomendação
+não é uma escolha única: on-premises usa kubeadm/Kubespray, cloud usa Terraform + serviço
+gerenciado - o ambiente é que decide, não uma preferência da dupla.
 
 **Vale para**: ambos (empacotamento) / on-prem ou cloud (provisionamento)
 
-**Exemplo no Guess Game**: manifestos + chart Helm bônus em `/k8s`
+**Exemplo no Guess Game**: no laboratório de Kubernetes (Unidade 2), a aplicação foi empacotada
+como um Helm Chart próprio em `/k8s/helm/guess-game`, com `values.yaml` parametrizando tags de
+imagem, réplicas e limites de recursos - trocar uma versão é só mudar um valor, sem editar os
+templates
 
 **Referências**: [8]
 
@@ -223,14 +305,14 @@ _(preencher: política de versões, janelas de manutenção, estratégia de nós
 
 | Decisão | Escolha da dupla | Por quê (preencher) |
 |---|---|---|
-| CNI | _(preencher)_ | |
-| Entrada | _(preencher)_ | |
-| Banco de dados | _(preencher)_ | |
-| Driver de storage | _(preencher)_ | |
-| Segredos | _(preencher)_ | |
-| Empacotamento | _(preencher)_ | |
-| Provisionamento | _(preencher)_ | |
-| Estratégia de nós | _(preencher)_ | |
+| CNI | _(preencher - Pessoa A)_ | |
+| Entrada | _(preencher - Pessoa A)_ | |
+| Banco de dados | _(preencher - Pessoa A)_ | |
+| Driver de storage | _(preencher - Pessoa A)_ | |
+| Segredos | External Secrets Operator + cofre/KMS (Vault on-prem, KMS gerenciado em cloud) | Centraliza rotação e auditoria para todos os produtos da plataforma; o cluster nunca guarda a fonte da verdade do segredo (ver 4.4) |
+| Empacotamento | Helm | Ecossistema maduro de charts e consistência com o que já foi usado no laboratório prático da disciplina (ver 4.5) |
+| Provisionamento | kubeadm/Kubespray (on-prem) + Terraform/gerenciado (cloud) | Não é uma escolha única - o ambiente de cada produto decide qual caminho se aplica (ver 4.5) |
+| Estratégia de nós | _(preencher - Pessoa A)_ | |
 
 ---
 
@@ -271,9 +353,17 @@ VolumeSnapshotClass, Velero
 | Escala | HPA | escala réplicas |
 | Escala | VPA | redimensiona o próprio Pod; não combinar com HPA no mesmo metric |
 
+**Escolha da dupla**: HPA como padrão (escala por réplicas, mais simples de operar e de prever
+capacidade). VPA fica reservado para cargas que não escalam bem horizontalmente (ex. um único
+processo que não pode ser replicado) - e nunca combinado com o HPA no mesmo recurso.
+
 **Vale para**: ambos
 
-**Referências**: [5], [6]
+**Exemplo no Guess Game**: o backend roda com HPA configurado entre 2 e 6 réplicas, alvo de 50%
+de uso de CPU - testado com carga real no laboratório (Unidade 2), escalando de 2 para 3 réplicas
+em poucos segundos quando a CPU passou do alvo
+
+**Referências**: [5], [6], [16]
 
 ## 5.4 Permissões
 *(responsável: Pessoa B)*
@@ -287,9 +377,18 @@ admissão
 | Admissão | Kyverno/Gatekeeper | maduro, YAML/Rego | webhook externo, mais latência |
 | Admissão | ValidatingAdmissionPolicy/MutatingAdmissionPolicy nativas (CEL) | sem webhook, mais rápido | CEL menos familiar; conferir estágio de maturidade exato na doc da versão usada [11] |
 
+**Escolha da dupla**: políticas nativas (ValidatingAdmissionPolicy/MutatingAdmissionPolicy via
+CEL) como padrão - elimina o webhook externo e a latência que ele adiciona a cada criação de
+pod. Kyverno/Gatekeeper ficam como alternativa para equipes que precisem de uma política mais
+complexa do que CEL expressa com conforto, ou que já tenham esse webhook maduro em produção.
+
 **Vale para**: ambos
 
-**Referências**: [7], [11]
+**Exemplo no Guess Game**: nenhuma política de admissão foi configurada no laboratório (fora do
+escopo da atividade prática) - mas o RBAC mínimo e o isolamento Secret/ConfigMap já aplicados lá
+(ver 4.4) são a base sobre a qual uma política de admissão atuaria em produção
+
+**Referências**: [7], [11], [18]
 
 ## 5.5 Implantação
 *(responsável: Pessoa B)*
@@ -302,11 +401,18 @@ admissão
 | GitOps | Argo CD | UI rica, maduro | mais recursos pra operar |
 | GitOps | Flux | mais leve, modular | sem UI nativa |
 
+**Escolha da dupla**: Argo CD - num cenário multi-produto, a UI própria ajuda cada equipe a
+acompanhar o estado do seu produto sem precisar aprender `kubectl`/CLI do zero, o que compensa o
+custo extra de recursos frente ao Flux.
+
 **Vale para**: ambos
 
-**Exemplo no Guess Game**: exigência de imagens no Docker Hub sem precisar de rebuild
+**Exemplo no Guess Game**: nenhum GitOps foi configurado no laboratório prático (fora do escopo),
+mas a exigência de que as imagens já estejam publicadas no Docker Hub, sem precisar de rebuild,
+segue o mesmo princípio: o que roda no cluster é uma versão imutável e rastreável, não um build
+feito na hora
 
-**Referências**: [8], [12]
+**Referências**: [8], [12], [23]
 
 ## 5.6 Manutenibilidade
 *(responsável: Pessoa A)*
@@ -322,9 +428,9 @@ admissão
 
 | Decisão | Escolha da dupla | Por quê (preencher) |
 |---|---|---|
-| Escala (HPA/VPA) | _(preencher)_ | |
-| Admissão | _(preencher)_ | |
-| GitOps | _(preencher)_ | |
+| Escala (HPA/VPA) | HPA como padrão | Mais simples de operar e prever capacidade; VPA só para cargas que não escalam horizontalmente (ver 5.3) |
+| Admissão | ValidatingAdmissionPolicy/MutatingAdmissionPolicy nativas (CEL) | Elimina webhook externo e a latência que ele adiciona (ver 5.4) |
+| GitOps | Argo CD | UI própria ajuda cada equipe a acompanhar seu produto sem depender de CLI (ver 5.5) |
 
 ---
 
@@ -349,21 +455,34 @@ splitting* nativo da Gateway API como mecanismo de canary (ver 6.6)
 ## 6.3 Disponibilidade
 *(responsável: Pessoa B)*
 
-**Conceito**: testes de falha controlados; revisão periódica de SLOs; alertas por sintoma
+**Conceito**: testes de falha controlados (derrubar pod, nó, zona) para provar que a HA existe de
+verdade, sempre primeiro em homologação; revisão periódica de SLOs e capacidade; alertas baseados
+no sintoma que o usuário sente (erro, latência), não só em uso de recurso
+
+**Exemplo no Guess Game**: o laboratório reproduziu esse teste de verdade - matar um Pod do
+backend e do Postgres propositalmente mostrou o self-healing do Kubernetes recriando o Pod
+sozinho, e matar o container por estouro de memória (OOM) mostrou a diferença entre *throttle*
+de CPU (desempenho degradado) e *OOM kill* de memória (container morre), citada na tabela de 5.3
 
 **Referências**: [5]
 
 ## 6.4 Permissões
 *(responsável: Pessoa B)*
 
-**Conceito**: auditoria de RBAC, rotação de segredos/certificados, pin de imagem por digest SHA
+**Conceito**: auditoria periódica de RBAC (permissões acumulam com o tempo, revogar acesso de
+quem saiu da equipe), rotação de segredos/certificados, e preferir pin de imagem por **digest
+SHA** em vez de só tag semântica, já que uma tag pode ser sobrescrita e um digest é imutável por
+definição
 
-**Referências**: [7]
+**Referências**: [7], [20], [21]
 
 ## 6.5 Implantação
 *(responsável: Pessoa B)*
 
-**Conceito**: promoção por pull request, rollback por `git revert`, catálogo de versões e owners
+**Conceito**: promoção de versão entre ambientes por pull request, nunca por alteração manual no
+cluster; rollback rastreável por `git revert`; manter catálogo de versões e um responsável (owner)
+por produto e por componente da plataforma, para saber rapidamente de quem é o quê quando algo
+quebra
 
 **Referências**: [8]
 
@@ -408,14 +527,45 @@ splitting* nativo da Gateway API como mecanismo de canary (ver 6.6)
 
 # 7. Exemplo: Guess Game
 
-_(preencher: meio quadro conectando as 18 células acima ao caso prático - não repetir o README
-da Atividade 2, só um resumo de como o cluster hospeda o jogo como um produto entre vários)_
+O Guess Game acompanhou este trabalho em dois momentos da disciplina: primeiro containerizado com
+Docker Compose (Unidade 1), depois reimplementado em Kubernetes com k3d (Unidade 2) - os dois
+servindo de exemplo concreto para boa parte das recomendações acima, sem repetir aqui o conteúdo
+dos READMEs de cada entrega.
+
+Pensando nele como "um produto entre vários" na plataforma compartilhada descrita na seção 2: ele
+ocuparia o seu próprio namespace, com RBAC e ConfigMap/Secret isolados dos demais produtos (4.4),
+rodando atrás do mesmo Ingress/Gateway da plataforma (4.1), com o backend escalando sozinho via
+HPA conforme a demanda (5.3) e o Postgres com seu próprio volume persistente e rotina de backup
+(4.2/6.2). As decisões "de produto" (como ele empacota e expõe a si mesmo) ficam no seu próprio
+Helm Chart (4.5); as decisões "de plataforma" (CNI, controle de acesso, ciclo de atualização)
+são compartilhadas com todos os outros produtos e não são dele para escolher.
+
+É também o exemplo mais concreto do ponto central deste documento: o mesmo bug de reconexão ao
+banco encontrado nos dois laboratórios (o backend não reabre sozinho a conexão após o Postgres
+reiniciar) é exatamente o tipo de coisa que um plano de atualização bem feito (6.6) precisa
+antecipar - não corrigindo o código da aplicação, mas sabendo, antes de atualizar o banco, que o
+backend também vai precisar de um reinício controlado depois.
 
 ---
 
 # 8. Conclusão
 
-_(preencher: prioridades - "se só pudéssemos fazer 3 coisas, seriam...")_
+Se só pudéssemos fazer 3 coisas desta lista inteira, seriam, em ordem:
+
+1. **Ter um plano de atualização em camadas, com backup testado antes de precisar dele** (6.6) -
+   foi a própria recomendação do professor ("a coisa mais importante do Kubernetes é como
+   atualizar"), e um backup que nunca foi restaurado não é um backup de verdade.
+2. **Probes corretas desde o Dia 1** - `startupProbe` separada de liveness/readiness, e
+   `requests/limits` definidos em todo Pod (5.3). Sem isso, nem o HPA funciona direito, nem o
+   cluster sabe quando um Pod está de fato saudável - é a base sobre a qual tudo mais (escala,
+   atualização sem downtime, isolamento de recursos) depende.
+3. **Git como única fonte da verdade, com tags de imagem imutáveis** (4.5/5.5) - sem isso, não
+   existe rollback confiável, nem auditoria de quem mudou o quê, nem forma de saber com certeza o
+   que está rodando em produção agora.
+
+As outras recomendações deste documento continuam valendo, mas estas três sustentam todas as
+demais: sem elas, mesmo um cluster bem desenhado em Rede, Armazenamento e Permissões fica frágil
+na hora em que mais importa, que é precisar mudar alguma coisa.
 
 ---
 
@@ -461,11 +611,50 @@ conferir cada uma antes de citar, ver aquele arquivo para notas de verificação
 [12] ARGOPROJ. Argo CD Documentation.
     Disponível em: https://argo-cd.readthedocs.io/en/stable/
     Acesso em: dd/mm/2026.
+[13] THE KUBERNETES AUTHORS. ConfigMap. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/configuration/configmap/
+    Acesso em: dd/mm/2026.
+[14] THE KUBERNETES AUTHORS. Taints and Tolerations. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    Acesso em: dd/mm/2026.
+[15] THE KUBERNETES AUTHORS. Pod Topology Spread Constraints. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    Acesso em: dd/mm/2026.
+[16] THE KUBERNETES AUTHORS. Horizontal Pod Autoscaling. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    Acesso em: dd/mm/2026.
+[17] THE KUBERNETES AUTHORS. Options for Highly Available Topology. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/
+    Acesso em: dd/mm/2026.
+[18] THE KUBERNETES AUTHORS. Pod Security Standards. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    Acesso em: dd/mm/2026.
+[19] THE KUBERNETES AUTHORS. Good practices for Kubernetes Secrets. Kubernetes Documentation.
+    Disponível em: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    Acesso em: dd/mm/2026.
+[20] CENTER FOR INTERNET SECURITY. CIS Kubernetes Benchmark.
+    Disponível em: https://www.cisecurity.org/benchmark/kubernetes
+    Acesso em: dd/mm/2026.
+[21] NATIONAL SECURITY AGENCY; CYBERSECURITY AND INFRASTRUCTURE SECURITY AGENCY. Kubernetes
+    Hardening Guidance v1.2, ago/2022.
+    Disponível em: https://media.defense.gov/2022/Aug/29/2003066362/1/1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF
+    Acesso em: dd/mm/2026. (abrir num navegador comum - bloqueia acesso automatizado)
+[22] VMWARE TANZU / VELERO AUTHORS. Velero Documentation.
+    Disponível em: https://velero.io/docs/
+    Acesso em: dd/mm/2026.
+[23] THE FLUX PROJECT. Flux Documentation.
+    Disponível em: https://fluxcd.io/flux/
+    Acesso em: dd/mm/2026.
+[24] AMAZON WEB SERVICES. EKS Best Practices Guide.
+    Disponível em: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
+    Acesso em: dd/mm/2026.
+[25] BEYER, B.; JONES, C.; PETOFF, J.; MURPHY, N. R. Site Reliability Engineering. Google /
+    O'Reilly Media, 2016.
+    Disponível em: https://sre.google/sre-book/preface/
+    Acesso em: dd/mm/2026.
+[26] BURNS, B.; BEDA, J.; HIGHTOWER, K.; EVENSON, L. Kubernetes: Up and Running. O'Reilly
+    Media (citar edição e ano da cópia consultada pela dupla).
 ```
-
-_(adicionar: CNI (Calico/Cilium), ConfigMap, taints/tolerations, etcd, topology spread, HA
-topology, Velero, Flux, AWS EKS, CIS Benchmark, NSA/CISA, SRE book, Kubernetes Up and Running -
-ver Biblioteca_Referencias.md para a lista completa com todos os links já testados)_
 
 ---
 
