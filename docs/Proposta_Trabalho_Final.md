@@ -183,7 +183,7 @@ os produtos da plataforma.
 
 **Escolha da dupla**: Calico para o CNI - maduro e com NetworkPolicy forte, suficiente para o
 modelo default-deny adotado no Dia 1 (seção 5.1), sem a curva de aprendizado extra do eBPF do
-Cilium neste momento. Gateway API para a entrada, com o NGINX Gateway Fabric como implementação [32] -
+Cilium neste momento. Gateway API para a entrada, com o NGINX Gateway Fabric como implementação [31] -
 substitui o NGINX único de hoje por uma camada padronizada entre fornecedores, que já habilita o
 canary usado no Dia 2. Hoje o ganho multi-protocolo vale para HTTP, HTTPS, TLS e gRPC; `TCPRoute`
 e `UDPRoute` ainda são experimentais.
@@ -197,7 +197,7 @@ e `UDPRoute` ainda são experimentais.
 | Duas redes Docker (`frontend-net`, `backend-net`) | CIDRs de pods e services planejados; CNI Calico com NetworkPolicy |
 | Um NGINX único faz proxy e balanceamento; só a porta 8080 é publicada | Gateway API compartilhada; Services distribuem o tráfego entre os Pods |
 
-**Referências**: [1], [2], [32]
+**Referências**: [1], [2], [31]
 
 ## 4.2 Armazenamento
 *(responsável: Pessoa B)*
@@ -365,7 +365,7 @@ rodar o comando na hora que der.
 
 **Escolha da dupla**: não é uma escolha única - o ambiente decide. On-premises usa rolling
 drain/imutáveis (`cordon` + `drain`, sem custo extra de infraestrutura, ao custo de ser mais lento
-e exigir janela) [27]. Em cloud, node pools gerenciados (troca quase instantânea de versão, ao custo de
+e exigir janela) [26]. Em cloud, node pools gerenciados (troca quase instantânea de versão, ao custo de
 manter dois pools por um tempo).
 
 **Vale para**: ambos (versões/janelas) / on-prem ou cloud (nós)
@@ -376,7 +376,7 @@ manter dois pools por um tempo).
 |---|---|
 | Atualizar é editar o `.env` e rodar o comando, sem calendário | Política de versões, janelas com responsável e troca de nós com `cordon`/`drain` ou node pools |
 
-**Referências**: [9], [27]
+**Referências**: [9], [26]
 
 ## 4.7 Tomada de Decisões — Dia 0
 
@@ -405,7 +405,7 @@ manter dois pools por um tempo).
 aplicar NetworkPolicy `default-deny` por namespace e liberar só os fluxos necessários
 (frontend → backend → Postgres, além do DNS); manter backend e banco como ClusterIP. O trade-off é
 o trabalho de mapear os fluxos de cada produto. O acesso ao API Server fica restrito por firewall
-ou VPN, e o acesso ao etcd, somente autenticado [31].
+ou VPN, e o acesso ao etcd, somente autenticado [30].
 
 **Vale para**: ambos
 
@@ -419,7 +419,7 @@ estiverem liberadas.
 |---|---|
 | NGINX sem TLS na 8080; isolamento pelas duas redes Docker | Gateway com TLS do cert-manager; `default-deny` liberando só Gateway → frontend → backend → Postgres e o DNS |
 
-**Referências**: [1], [2], [31], [32]
+**Referências**: [1], [2], [30], [31]
 
 ## 5.2 Armazenamento
 *(responsável: Pessoa A)*
@@ -455,7 +455,7 @@ CSI. Volumes efêmeros (`emptyDir`) servem apenas para dados descartáveis.
 **Conceito**: réplicas >1; `requests/limits`; `startupProbe`, readiness e liveness, sem usar o
 mesmo endpoint para liveness e readiness; PDB e `topologySpreadConstraints` para sobreviver a
 `drain` e queda de zona; HPA para réplicas. Em cloud, o Cluster Autoscaler adiciona nós quando há
-Pods pendentes por falta de recursos [30]; em on-premises, a folga de capacidade é reservada antes.
+Pods pendentes por falta de recursos [29]; em on-premises, a folga de capacidade é reservada antes.
 
 **Opções e trade-offs**
 | Decisão | Opção | Prós | Contras |
@@ -478,7 +478,7 @@ estourar o de memória encerra o container, e a falta de memória no nó causa *
 |---|---|
 | 3 réplicas fixas do backend e um healthcheck | HPA de 2 a 6 réplicas, três probes, `requests/limits`, PDB e spread entre zonas |
 
-**Referências**: [5], [6], [15], [16], [30]
+**Referências**: [5], [6], [15], [16], [29]
 
 ## 5.4 Permissões
 *(responsável: Pessoa B)*
@@ -568,7 +568,7 @@ e calibrar os limites de cada produto.
 |---|---|
 | Apenas healthcheck e logs dos containers | Métricas, logs e alertas; ResourceQuota e LimitRange no namespace |
 
-**Referências**: [28], [29]
+**Referências**: [27], [28]
 
 ## 5.7 Tomada de Decisões — Dia 1
 
@@ -708,7 +708,7 @@ para o Git continuar sendo a fonte da verdade.
 | Dados | perda/corrupção irreversível |
 
 **Sequência**: preparar → proteger (backup) → testar fora de produção → control plane → workers
-(cordon/drain [27]) → addons → validar → registrar. Regra de version skew: uma versão menor por vez [9].
+(cordon/drain [26]) → addons → validar → registrar. Regra de version skew: uma versão menor por vez [9].
 
 **Opções e trade-offs - Estratégia de deploy (★ a decisão principal do trabalho)**
 
@@ -731,7 +731,7 @@ dobrado.
 |---|---|
 | Componentes atualizados um a um no `.env`; o backend precisou de `restart` após o banco | Upgrade em 4 camadas, rolling update por padrão e canary nos produtos críticos |
 
-**Referências**: [1], [2], [9], [27]
+**Referências**: [1], [2], [9], [26]
 
 ## 6.7 Tomada de Decisões — Dia 2
 
@@ -851,7 +851,7 @@ conferir cada uma antes de citar, ver aquele arquivo para notas de verificação
 [21] NATIONAL SECURITY AGENCY; CYBERSECURITY AND INFRASTRUCTURE SECURITY AGENCY. Kubernetes
     Hardening Guidance v1.2, ago/2022.
     Disponível em: https://media.defense.gov/2022/Aug/29/2003066362/1/1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF
-    Acesso em: dd/mm/2026. (abrir num navegador comum - bloqueia acesso automatizado)
+    Acesso em: 23/12/2026. (aberta manualmente no navegador - bloqueia acesso automatizado)
 [22] VMWARE TANZU / VELERO AUTHORS. Velero Documentation.
     Disponível em: https://velero.io/docs/
     Acesso em: 23/12/2026.
@@ -865,24 +865,22 @@ conferir cada uma antes de citar, ver aquele arquivo para notas de verificação
     O'Reilly Media, 2016.
     Disponível em: https://sre.google/sre-book/preface/
     Acesso em: 23/12/2026.
-[26] BURNS, B.; BEDA, J.; HIGHTOWER, K.; EVENSON, L. Kubernetes: Up and Running. O'Reilly
-    Media (citar edição e ano da cópia consultada pela dupla).
-[27] THE KUBERNETES AUTHORS. Safely Drain a Node. Kubernetes Documentation.
+[26] THE KUBERNETES AUTHORS. Safely Drain a Node. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
     Acesso em: 23/12/2026.
-[28] THE KUBERNETES AUTHORS. Resource Quotas. Kubernetes Documentation.
+[27] THE KUBERNETES AUTHORS. Resource Quotas. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/policy/resource-quotas/
     Acesso em: 23/12/2026.
-[29] THE KUBERNETES AUTHORS. Limit Ranges. Kubernetes Documentation.
+[28] THE KUBERNETES AUTHORS. Limit Ranges. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/policy/limit-range/
     Acesso em: 23/12/2026.
-[30] THE KUBERNETES AUTHORS. Node Autoscaling. Kubernetes Documentation.
+[29] THE KUBERNETES AUTHORS. Node Autoscaling. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
     Acesso em: 23/12/2026.
-[31] THE KUBERNETES AUTHORS. Securing a Cluster. Kubernetes Documentation.
+[30] THE KUBERNETES AUTHORS. Securing a Cluster. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
     Acesso em: 23/12/2026.
-[32] F5 NGINX. NGINX Gateway Fabric Documentation.
+[31] F5 NGINX. NGINX Gateway Fabric Documentation.
     Disponível em: https://docs.f5.com/nginx-gateway-fabric/2/ (documentação migrada de
     docs.nginx.com para docs.f5.com após a aquisição da NGINX pela F5)
     Acesso em: 23/12/2026.
