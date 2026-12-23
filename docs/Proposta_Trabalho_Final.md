@@ -120,8 +120,10 @@ quantidade de réplicas e folga de capacidade.
 
 # 2. Arquitetura de Referência
 
-_(inserir aqui a imagem do desenho do Passo 2 do roteiro, se houver uma; o texto abaixo descreve
-a mesma arquitetura e pode acompanhar a imagem ou substituí-la)_
+![Arquitetura de referência: usuários entram por um Load Balancer + Gateway API até um cluster
+Kubernetes com control plane HA de 3 nós e workers em 3 zonas, cada uma hospedando o namespace
+guess-game e namespaces de outros produtos, ao lado de uma plataforma compartilhada de GitOps,
+observabilidade, backup e segredos](arquitetura_depois.png)
 
 Na entrada, o tráfego externo passa por um Ingress Controller ou Gateway API (Dia 0/Rede),
 que direciona cada requisição para o Service correto - um por produto. O control plane roda em
