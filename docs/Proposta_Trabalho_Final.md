@@ -790,101 +790,102 @@ conferir cada uma antes de citar, ver aquele arquivo para notas de verificação
 ```
 [1] THE KUBERNETES AUTHORS. Network Policies. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/services-networking/network-policies/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [2] THE KUBERNETES AUTHORS. Gateway API. gateway-api.sigs.k8s.io.
-    Disponível em: https://gateway-api.sigs.k8s.io/
-    Acesso em: dd/mm/2026.
+    Disponível em: https://gateway-api.sigs.k8s.io/docs
+    Acesso em: 23/12/2026.
 [3] THE KUBERNETES AUTHORS. Persistent Volumes. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [4] THE KUBERNETES AUTHORS. Storage Classes. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/storage/storage-classes/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [5] THE KUBERNETES AUTHORS. Pod Disruption Budgets. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [6] THE KUBERNETES AUTHORS. Vertical Pod Autoscaling. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [7] THE KUBERNETES AUTHORS. RBAC Good Practices. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [8] HELM AUTHORS. Helm Documentation.
     Disponível em: https://helm.sh/docs/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [9] THE KUBERNETES AUTHORS. Version Skew Policy. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/releases/version-skew-policy/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [10] THE KUBERNETES AUTHORS. Change the Access Mode of a PersistentVolume to ReadWriteOncePod.
     Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [11] THE KUBERNETES AUTHORS. Explore Validating and Mutating Admission Policies.
     Disponível em: https://kubernetes.io/docs/tutorials/cluster-management/admission-policies/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [12] ARGOPROJ. Argo CD Documentation.
     Disponível em: https://argo-cd.readthedocs.io/en/stable/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [13] THE KUBERNETES AUTHORS. ConfigMap. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/configuration/configmap/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [14] THE KUBERNETES AUTHORS. Taints and Tolerations. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [15] THE KUBERNETES AUTHORS. Pod Topology Spread Constraints. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [16] THE KUBERNETES AUTHORS. Horizontal Pod Autoscaling. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [17] THE KUBERNETES AUTHORS. Options for Highly Available Topology. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [18] THE KUBERNETES AUTHORS. Pod Security Standards. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/security/pod-security-standards/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [19] THE KUBERNETES AUTHORS. Good practices for Kubernetes Secrets. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [20] CENTER FOR INTERNET SECURITY. CIS Kubernetes Benchmark.
     Disponível em: https://www.cisecurity.org/benchmark/kubernetes
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [21] NATIONAL SECURITY AGENCY; CYBERSECURITY AND INFRASTRUCTURE SECURITY AGENCY. Kubernetes
     Hardening Guidance v1.2, ago/2022.
     Disponível em: https://media.defense.gov/2022/Aug/29/2003066362/1/1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF
     Acesso em: dd/mm/2026. (abrir num navegador comum - bloqueia acesso automatizado)
 [22] VMWARE TANZU / VELERO AUTHORS. Velero Documentation.
     Disponível em: https://velero.io/docs/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [23] THE FLUX PROJECT. Flux Documentation.
     Disponível em: https://fluxcd.io/flux/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [24] AMAZON WEB SERVICES. EKS Best Practices Guide.
     Disponível em: https://docs.aws.amazon.com/eks/latest/best-practices/introduction.html
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [25] BEYER, B.; JONES, C.; PETOFF, J.; MURPHY, N. R. Site Reliability Engineering. Google /
     O'Reilly Media, 2016.
     Disponível em: https://sre.google/sre-book/preface/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [26] BURNS, B.; BEDA, J.; HIGHTOWER, K.; EVENSON, L. Kubernetes: Up and Running. O'Reilly
     Media (citar edição e ano da cópia consultada pela dupla).
 [27] THE KUBERNETES AUTHORS. Safely Drain a Node. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [28] THE KUBERNETES AUTHORS. Resource Quotas. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/policy/resource-quotas/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [29] THE KUBERNETES AUTHORS. Limit Ranges. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/policy/limit-range/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [30] THE KUBERNETES AUTHORS. Node Autoscaling. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [31] THE KUBERNETES AUTHORS. Securing a Cluster. Kubernetes Documentation.
     Disponível em: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
-    Acesso em: dd/mm/2026.
+    Acesso em: 23/12/2026.
 [32] F5 NGINX. NGINX Gateway Fabric Documentation.
-    Disponível em: https://docs.nginx.com/nginx-gateway-fabric/
-    Acesso em: dd/mm/2026.
+    Disponível em: https://docs.f5.com/nginx-gateway-fabric/2/ (documentação migrada de
+    docs.nginx.com para docs.f5.com após a aquisição da NGINX pela F5)
+    Acesso em: 23/12/2026.
 ```
 
 ---
